@@ -147,6 +147,11 @@ details{margin:6px 0 10px}summary{cursor:pointer;font-weight:600;color:var(--cor
 .outro{width:100%;margin-top:8px}
 #pesquisar{display:flex;justify-content:center;align-items:center;min-height:46px;margin:0 0 12px;border:1px solid var(--borda);border-radius:12px;color:var(--cor);font-weight:600;text-decoration:none}
 #pesquisar[hidden]{display:none}
+body.vendedora nav{display:none}
+.peca{display:grid;grid-template-columns:1fr 44px 32px 44px;gap:8px;align-items:center;text-align:center;padding:8px 0;border-bottom:1px solid var(--borda)}
+.peca>div{text-align:left;min-width:0}.peca small{display:block;color:var(--cinza)}.peca button{padding:0}
+.peca+.grande{margin-top:14px}
+#bip{font-size:18px;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -302,7 +307,7 @@ const telas={
   },
   vendas(){
     return `<h2>Vendas</h2><div class="lista">${[...db.vendas].reverse().map(v=>`<div class="box">
-      <b>${esc(v.nome)}</b><div class="info">${dataBR(v.data)} · ${v.qtd} × ${reais(v.preco)}</div>
+      <b>${esc(v.nome)}</b><div class="info">${dataBR(v.data)} · ${v.qtd} × ${reais(v.preco)}${v.vendedora?' · '+esc(v.vendedora):''}</div>
       <div>Total ${reais(v.preco*v.qtd)} · <span class="${v.preco<v.custo?'neg':'lucro'}">lucro ${reais((v.preco-v.custo)*v.qtd)}</span></div>
       <p style="margin:8px 0 0"><button class="perigo" data-acao="estornar" data-id="${v.id}">Desfazer venda</button></p></div>`).join('')||'<div class="vazio">Nenhuma venda ainda.</div>'}</div>`;
   },
@@ -788,18 +793,18 @@ async function autenticar(tipo,corpo){
   if(!r.ok)throw Object.assign(new Error('login'),{status:r.status});
   return r.json();
 }
-function guardarSessao(d,manter){
+function guardarSessao(d,manter,papel){
   (manter?localStorage:sessionStorage).setItem(LOGADO,JSON.stringify({manter,token:d.access_token,renovar:d.refresh_token,expira:Date.now()+d.expires_in*1000,
-    id:d.user.id,nome:d.user.user_metadata?.nome||d.user.email.split('@')[0]}));
+    id:d.user.id,papel,nome:d.user.user_metadata?.nome||d.user.email.split('@')[0]}));
 }
 async function api(caminho,opcoes={}){
   let s=sessao();if(!s)throw new Error('sair');
   if(Date.now()>s.expira-60000){
-    try{guardarSessao(await autenticar('refresh_token',{refresh_token:s.renovar}),s.manter);s=sessao()}
+    try{guardarSessao(await autenticar('refresh_token',{refresh_token:s.renovar}),s.manter,s.papel);s=sessao()}
     catch(e){if(e.status>=400&&e.status<500){sair();throw new Error('sair')}throw e}
   }
   const r=await fetch(`${BANCO.url}/rest/v1/${caminho}`,{...opcoes,headers:{apikey:BANCO.chave,Authorization:'Bearer '+s.token,'Content-Type':'application/json',Prefer:'return=representation'}});
-  if(!r.ok)throw Object.assign(new Error('banco'),{status:r.status});
+  if(!r.ok)throw Object.assign(new Error('banco'),{status:r.status,aviso:(await r.json().catch(()=>({}))).message});
   return r.json();
 }
 const buscarRemoto=async()=>(await api('estoque?select=dados,versao'))[0];
@@ -810,6 +815,22 @@ function adotar(linha){
 function conflito(linha){
   if(confirm('O estoque foi alterado em outro aparelho.\n\nOK: usar o que está na internet (as últimas mudanças deste aparelho são descartadas).\nCancelar: manter o deste aparelho e substituir o da internet.'))adotar(linha);
   else marcar({versao:linha.versao,pendente:true,dono:sessao().id});
+}
+// As vendas da vendedora ficam numa lista à parte no banco. Aqui elas entram no estoque da dona.
+// "aplicadas" lembra quais já entraram, para uma venda desfeita não voltar.
+async function trazerVendas(){
+  let lista;
+  try{lista=await api('vendas_vendedora?select=*&order=criado_em.desc&limit=1000')}catch{return}
+  if($('#janela').open)return;
+  const ja=new Set(db.aplicadas||[]),novas=lista.filter(v=>!ja.has(v.id)).reverse();
+  if(!novas.length)return;
+  novas.forEach(v=>{
+    const p=achar(v.produto);if(p)p.qtd=Math.max(0,p.qtd-v.qtd);
+    const d=new Date(v.criado_em),data=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+    db.vendas.push({id:v.id,produto:v.produto,nome:v.nome,qtd:v.qtd,preco:v.preco,custo:v.custo,data,vendedora:v.vendedora});
+  });
+  db.aplicadas=[...ja,...novas.map(v=>v.id)];
+  salvar();aviso(novas.length===1?'Chegou 1 venda da vendedora':`Chegaram ${novas.length} vendas da vendedora`);
 }
 async function enviar(){
   if(enviando||!sessao())return;
@@ -828,6 +849,7 @@ async function enviar(){
   finally{enviando=false}
 }
 async function puxar(){
+  if(sessao()?.papel==='vendedora')return atualizarPainel();
   if(enviando||!sessao()||$('#janela').open)return;
   try{
     const linha=await buscarRemoto(),e=estado(),id=sessao().id;
@@ -835,16 +857,100 @@ async function puxar(){
     if(e.dono&&e.dono!==id){db=vazio();localStorage.setItem(CHAVE,JSON.stringify(db));localStorage.removeItem(NUVEM)}
     const meu=estado();
     if(!linha){marcar({versao:0,dono:id,pendente:!!temDados()});desenhar()}
-    else if(meu.pendente&&linha.versao===meu.versao){}
+    else if(linha.versao===meu.versao){}
     else if(meu.pendente||(!meu.dono&&temDados()))conflito(linha);
-    else adotar(linha);
+    else{const semCodigo=linha.dados.produtos.some(p=>!p.codigo);adotar(linha);if(semCodigo)salvar()}
     if(estado().pendente)await enviar();else status('');
+    await trazerVendas();
   }catch(e){if(e.message!=='sair')status('Sem conexão. Mostrando a cópia deste aparelho.')}
 }
 if(ONLINE){
   addEventListener('online',puxar);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)puxar()});
-  setInterval(()=>{if(!document.hidden&&estado().pendente)enviar()},30000);
+  setInterval(()=>{if(!document.hidden&&sessao())puxar()},30000);
+}
+
+/* ---- Área da vendedora ----
+   Venda rápida: o leitor de código de barras USB digita o número e aperta Enter.
+   Precisa de internet, e não recebe custo nem lucro. */
+let painel=null,sacola={},pedido=null,registrando=false;
+const noPainel=id=>painel.produtos.find(p=>p.id===id);
+function entrarVendedora(){
+  $('#entrada').hidden=true;$('#app').hidden=false;document.body.classList.add('vendedora');
+  $('#quem').textContent='';
+  $('#tela').innerHTML=`<h2>Nova venda</h2>
+    <form id="bipar"><input id="bip" placeholder="Passe o leitor ou digite código ou nome" aria-label="Código ou nome" autocomplete="off" enterkeyhint="done"></form>
+    <div id="achou"></div><p id="erro-venda" class="neg" role="alert"></p><div id="sacola"></div>
+    <h2>Minhas vendas de hoje</h2><div id="hoje"></div>`;
+  const bip=$('#bip');
+  const sugerir=()=>{
+    const t=bip.value.trim().toLowerCase();
+    return !painel||t.length<2||/^\d+$/.test(t)?[]:painel.produtos.filter(p=>textoBusca({...p,detalhe:p.detalhe||''}).includes(t)).slice(0,6);
+  };
+  bip.oninput=()=>{
+    $('#erro-venda').textContent='';
+    $('#achou').innerHTML=sugerir().map(p=>`<button type="button" class="linha-produto" data-por="${esc(p.id)}"><span><b>${esc(p.nome)}</b><small>Cód. ${esc(p.codigo||'')} · ${p.qtd} un</small></span><b>${reais(p.venda)}</b></button>`).join('');
+  };
+  $('#bipar').onsubmit=e=>{
+    e.preventDefault();
+    const v=bip.value.trim();if(!v||!painel)return;
+    const s=sugerir(),p=painel.produtos.find(p=>p.codigo===v||p.ean===v)||(s.length===1?s[0]:null);
+    if(p)return porNaSacola(p.id,1);
+    $('#erro-venda').textContent=s.length?'Toque no produto certo.':`Não achei "${v}".`;
+    bip.select();
+  };
+  $('#achou').onclick=e=>{const b=e.target.closest('[data-por]');if(b)porNaSacola(b.dataset.por,1)};
+  $('#sacola').onclick=e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.id==='finalizar')finalizar();else porNaSacola(b.dataset.id,+b.dataset.n);
+  };
+  desenharPainel();bip.focus();atualizarPainel();
+}
+function porNaSacola(id,n){
+  if(pedido)return $('#erro-venda').textContent='A última venda ainda não foi confirmada. Toque em "Finalizar" de novo.';
+  const p=noPainel(id),q=(sacola[id]||0)+n,erro=$('#erro-venda');
+  if(p&&q>p.qtd){erro.textContent=p.qtd?`Só tem ${p.qtd} de ${p.nome}.`:`${p.nome} está esgotado.`}
+  else{erro.textContent='';if(q>0&&p)sacola[id]=q;else delete sacola[id]}
+  $('#bip').value='';$('#achou').innerHTML='';desenharPainel();$('#bip').focus();
+}
+function desenharPainel(){
+  if(!$('#sacola')||!painel)return;
+  $('#quem').textContent=painel.nome;
+  const itens=Object.entries(sacola).map(([id,q])=>[noPainel(id),q]).filter(i=>i[0]);
+  const total=itens.reduce((s,[p,q])=>s+p.venda*q,0);
+  $('#sacola').innerHTML=itens.length?`<div class="box">${itens.map(([p,q])=>`<div class="peca">
+      <div><b>${esc(p.nome)}</b><small>Cód. ${esc(p.codigo||'')} · ${reais(p.venda)} cada</small></div>
+      <button type="button" data-id="${esc(p.id)}" data-n="-1" aria-label="Tirar um">−</button><b>${q}</b>
+      <button type="button" data-id="${esc(p.id)}" data-n="1" aria-label="Mais um">+</button></div>`).join('')}
+    <button type="button" class="forte grande" id="finalizar">Finalizar venda · ${reais(total)}</button></div>`
+    :'<div class="vazio">Nenhum produto na venda.</div>';
+  const soma=painel.vendas.reduce((s,v)=>s+v.preco*v.qtd,0);
+  $('#hoje').innerHTML=painel.vendas.length?`<div class="box"><b>Total: ${reais(soma)}</b>${painel.vendas.map(v=>`<div class="info">${v.qtd} × ${esc(v.nome)} · ${reais(v.preco*v.qtd)}</div>`).join('')}</div>`
+    :'<div class="vazio">Nenhuma venda hoje.</div>';
+}
+async function atualizarPainel(){
+  if(registrando||!sessao())return;
+  try{
+    const novo=await api('rpc/painel_vendedora',{method:'POST',body:'{}'});
+    if(!novo)return sair(); // acesso de vendedora retirado
+    painel=novo;status('');desenharPainel();
+  }catch(e){if(e.message!=='sair')status('Sem conexão com a internet.')}
+}
+async function finalizar(){
+  if(registrando)return;
+  const itens=Object.entries(sacola).map(([id,qtd])=>({id,qtd}));if(!itens.length)return;
+  registrando=true;pedido||=crypto.randomUUID();$('#erro-venda').textContent='';$('#finalizar').disabled=true;
+  try{
+    painel=await api('rpc/registrar_venda',{method:'POST',body:JSON.stringify({pedido,itens})});
+    sacola={};pedido=null;aviso('Venda registrada');
+  }catch(e){
+    // Recusada pelo banco (ex.: sem estoque): pode mexer na venda. Sem resposta: repetir o mesmo pedido.
+    if(e.status===400){pedido=null;$('#erro-venda').textContent=e.aviso||'Não foi possível registrar.'}
+    else if(e.message!=='sair')$('#erro-venda').textContent='Sem resposta da internet. Toque em "Finalizar" de novo: não vai contar duas vezes.';
+  }
+  registrando=false;desenharPainel();
+  if(!pedido)atualizarPainel();
+  $('#bip')?.focus();
 }
 
 /* ---- Login deste aparelho ----
@@ -878,17 +984,29 @@ function mostrarLogin(){
   $('#entrada').hidden=false;$('#app').hidden=true;
 }
 function entrar(){
+  if(ONLINE&&sessao()?.papel==='vendedora')return entrarVendedora();
   $('#quem').textContent='Arlene';$('#entrada').hidden=true;$('#app').hidden=false;aba='inicio';desenhar();scrollTo(0,0);
   if(ONLINE)puxar();
 }
-function sair(){localStorage.removeItem(LOGADO);sessionStorage.removeItem(LOGADO);localStorage.removeItem(SESSAO);sessionStorage.removeItem(SESSAO);$('#janela').close();mostrarLogin()}
+function sair(){localStorage.removeItem(LOGADO);sessionStorage.removeItem(LOGADO);localStorage.removeItem(SESSAO);sessionStorage.removeItem(SESSAO);$('#janela').close();document.body.classList.remove('vendedora');painel=null;sacola={};pedido=null;status('');mostrarLogin()}
 $('#form-login').onsubmit=async e=>{
   e.preventDefault();
   const f=e.target.elements,email=f.email.value.trim().toLowerCase(),senha=f.senha.value,erro=t=>$('#erro').textContent=t;
   let c=conta();erro('');
   if(ONLINE){
-    try{guardarSessao(await autenticar('password',{email,password:senha}),f.manter.checked)}
+    let dados;
+    try{dados=await autenticar('password',{email,password:senha})}
     catch(x){return erro(x.status?'E-mail ou senha incorretos.':'Sem conexão com a internet.')}
+    const manter=f.manter.checked;guardarSessao(dados,manter);
+    let vendedora=false;
+    try{vendedora=!!await api('rpc/painel_vendedora',{method:'POST',body:'{}'})}
+    catch(x){if(x.status!==404){sair();return $('#erro').textContent='Sem conexão com a internet.'}} // 404: área da vendedora não ativada
+    if(vendedora){
+      if(estado().pendente){sair();return $('#erro').textContent='Este aparelho tem mudanças da loja que ainda não foram para a internet. Entre como dona primeiro.'}
+      // No aparelho da vendedora não pode sobrar a cópia com custo e lucro.
+      localStorage.removeItem(CHAVE);localStorage.removeItem(NUVEM);db=vazio();
+      guardarSessao(dados,manter,'vendedora');
+    }
     f.lembrar.checked?localStorage.setItem(EMAIL,email):localStorage.removeItem(EMAIL);
     if(window.PasswordCredential)navigator.credentials.store(new PasswordCredential({id:email,password:senha})).catch(()=>{});
     history.replaceState(null,'',location.pathname);entrar();e.target.reset();return;
