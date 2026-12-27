@@ -254,6 +254,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .bloco-zap.lembrar{background:var(--sup);border:2px solid var(--verde);border-radius:20px;padding:12px}
 .bloco-zap p{margin:0 0 10px;text-align:center;font-weight:700}
 .resumo-zap{display:flex;justify-content:center;align-items:center;min-height:48px;padding:10px 14px;border-radius:14px;background:var(--verde);color:#fff;font-weight:600;text-align:center;text-decoration:none}
+.achado.na-nota .foto{width:96px;height:96px;flex:none}
+.achado.na-nota img.foto{object-fit:contain;background:#fff}
 </style>
 </head>
 <body>
@@ -513,7 +515,7 @@ function formProduto(p,categoriaInicial){
     inteiro('Avisar quando chegar em','minimo',p?.minimo??1)+
     campo('Validade (se tiver)','validade',p?.validade,'type="date"')+
     campo('Código de barras (se tiver)','ean',p?.ean,'inputmode="numeric"')+
-    `<p><button type="button" data-acao="buscarfoto">Buscar foto pelo código</button> <a id="google" href="#" target="_blank" rel="noopener">Procurar no Google</a></p></details>`,
+    `<p><button type="button" data-acao="buscarfoto">Buscar foto pelo código</button></p></details>`,
     'Salvar',
     async f=>{
       if(p){p=achar(p.id);if(!p){alert('Esse produto foi apagado em outro lugar.');return}}
@@ -543,7 +545,6 @@ function formProduto(p,categoriaInicial){
   f.addEventListener('invalid',ev=>{const d=ev.target.closest('details');if(d)d.open=true},true);
   const atualizar=()=>{
     const nome=e.nome.value.trim();
-    $('#google').href=linkGoogle(nome+' '+e.detalhe.value);
     const ean=e.ean.value.trim(),busca=$('#pesquisar');
     busca.hidden=!(eanValido(ean)&&!nome);
     if(!busca.hidden)busca.href='https://www.google.com/search?q='+ean;
@@ -878,7 +879,7 @@ const acoes={
     if(!eanValido(ean))return alert('Escreva o código de barras (os números embaixo das barras).');
     const url=await buscarFoto(ean);
     if(!f.isConnected)return;
-    if(!url)return alert('Não achei a foto desse código. Toque em "Procurar no Google" ou tire uma foto.');
+    if(!url)return alert('Não achei a foto desse código. Tire uma foto ou salve: o sistema procura pelo nome.');
     f.elements.fotoachada.value=url;$('#previa').innerHTML=`<img class="foto" src="${esc(url)}" alt="">`;
   },
   editar:id=>formProduto(achar(id)),
@@ -1017,8 +1018,8 @@ function revisarNota(nota){
      ${itens.map((i,k)=>{const custo=Math.round(i.total/i.qtd),a=i.antigo;return `<div class="linha" data-k="${k}">
        <label class="marcar"><input type="checkbox" name="usar${k}" checked> <b>${esc(i.nome)}</b></label>
        <fieldset>
-       <div class="achado"><span class="foto">${a?.foto?`<img class="foto" src="${esc(a.foto)}" alt="">`:'📷'}</span>
-         <div class="info">${a?'Já cadastrado: vai somar no estoque':'Produto novo'}<br><a href="${linkGoogle(i.nome)}" target="_blank" rel="noopener">Procurar foto no Google</a></div></div>
+       <div class="achado na-nota"><span class="foto">${a?.foto?`<img class="foto" src="${esc(a.foto)}" alt="">`:'📷'}</span>
+         <div class="info">${a?'Já cadastrado: vai somar no estoque':'Produto novo'}<br><span class="andamento" role="status">${a?.foto?'':'Procurando a foto…'}</span></div></div>
        ${a?'':campo('Nome','nome'+k,i.nome,'required')+`<label>Categoria<select name="cat${k}">${CATEGORIAS.map(c=>`<option ${c===adivinharCategoria(i.nome)?'selected':''}>${c}</option>`).join('')}</select></label>`}
        <div class="dupla">${inteiro(`Unidades (nota: ${esc(i.unidade||'un')})`,'qtd'+k,i.qtd,1,'class="qtd"')}${campo('Vender cada por','venda'+k,a?(a.venda/100).toFixed(2):preco(custo,100),`type="number" min="0" step="0.01" inputmode="decimal" required class="venda" ${a?'data-fixo="1"':''}`)}</div>
        ${campo('Ganho (%)','pct'+k,porcento(custo,a?a.venda:custo*2),'type="number" step="any" inputmode="decimal" class="pct"')}
@@ -1068,7 +1069,10 @@ function revisarNota(nota){
     if(i.antigo?.foto)continue;
     // Pelo código de barras; se não achar, pelo nome no Google. Aparece já na conferência.
     i.foto=await buscarFoto(i.ean)||(ONLINE&&form.isConnected&&await fotoPeloNome(i.nome))||'';
-    if(i.foto&&form.isConnected)form.querySelector(`.linha[data-k="${k}"] span.foto`).innerHTML=`<img class="foto" src="${esc(i.foto)}" alt="">`;
+    if(!form.isConnected)return;
+    const linha=form.querySelector(`.linha[data-k="${k}"]`);
+    if(i.foto)linha.querySelector('span.foto').innerHTML=`<img class="foto" src="${esc(i.foto)}" alt="">`;
+    linha.querySelector('.andamento').textContent=i.foto?'Foto encontrada. Confira se é este produto.':'Não achei a foto.';
   }})();
 }
 
