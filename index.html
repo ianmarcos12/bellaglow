@@ -159,6 +159,7 @@ body.vendedora header{max-width:1280px;margin-bottom:6px}
 .peca-card:hover:not(:disabled){border-color:var(--cor2);transform:translateY(-2px)}
 .peca-card:disabled{opacity:.45;cursor:default}
 .peca-card .inicial{width:100%;height:74px;border-radius:16px;background:linear-gradient(135deg,var(--claro),#fcc2d7);color:var(--cor);display:grid;place-items:center;font-size:30px;font-weight:800;margin-bottom:6px}
+.peca-card img.inicial{display:block;object-fit:contain;background:#fff}
 .peca-card b{font-size:14px;line-height:1.25}.peca-card small{font-weight:400;color:var(--cinza)}
 .peca-card strong{font-size:18px;color:var(--cor);margin-top:auto}
 .peca-card em{position:absolute;top:8px;right:8px;min-width:28px;height:28px;border-radius:20px;background:var(--cor);color:#fff;font-style:normal;display:grid;place-items:center;font-size:14px}
@@ -1122,7 +1123,7 @@ function desenharGrade(){
   $('#achou').innerHTML=l.map(p=>{
     const resta=p.qtd-(sacola[p.id]||0);
     return `<button type="button" class="peca-card" data-por="${esc(p.id)}" ${resta>0?'':'disabled'}>
-      <span class="inicial">${esc(p.nome.charAt(0).toUpperCase())}</span>${sacola[p.id]?`<em>${sacola[p.id]}</em>`:''}
+      ${p.foto?`<img class="inicial" src="${esc(p.foto)}" alt="">`:`<span class="inicial">${esc(p.nome.charAt(0).toUpperCase())}</span>`}${sacola[p.id]?`<em>${sacola[p.id]}</em>`:''}
       <b>${esc(p.nome)}</b><small>Cód. ${esc(p.codigo||'—')} · ${resta>0?resta+' un':'esgotado'}</small><strong>${reais(p.venda)}</strong></button>`;
   }).join('')||'<div class="vazio">Nenhum produto encontrado.</div>';
 }
