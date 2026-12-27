@@ -152,6 +152,22 @@ body.vendedora nav{display:none}
 .peca>div{text-align:left;min-width:0}.peca small{display:block;color:var(--cinza)}.peca button{padding:0}
 .peca+.grande{margin-top:14px}
 #bip{font-size:18px;margin-bottom:8px}
+/* Computador: menu na lateral e mais colunas, para não ficar tudo esticado. */
+@media(min-width:1000px){
+  #app{padding:0 0 32px 230px}
+  header,main{max-width:1080px;padding-left:28px;padding-right:28px}
+  nav{top:0;right:auto;width:230px;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:6px;padding:24px 14px;border-top:0;border-right:1px solid var(--borda)}
+  nav button{flex:none;max-width:none;flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;padding:8px 14px;border-radius:24px}
+  nav button.ativo{background:var(--claro)}
+  nav button.ativo svg{background:none;width:28px}
+  nav .mais{order:-1;height:52px;flex:none;margin:0 0 14px;border-radius:24px;justify-content:center;color:#fff}
+  nav .mais::after{content:'Cadastrar produto';font-size:15px}
+  .lista{grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}
+  #aviso{bottom:24px}
+  .cards{grid-template-columns:repeat(2,1fr)}
+  body.vendedora #app{padding-left:0}
+  body.vendedora #tela{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:start}
+}
 </style>
 </head>
 <body>
@@ -878,10 +894,10 @@ const noPainel=id=>painel.produtos.find(p=>p.id===id);
 function entrarVendedora(){
   $('#entrada').hidden=true;$('#app').hidden=false;document.body.classList.add('vendedora');
   $('#quem').textContent='';
-  $('#tela').innerHTML=`<h2>Nova venda</h2>
+  $('#tela').innerHTML=`<section><h2>Nova venda</h2>
     <form id="bipar"><input id="bip" placeholder="Passe o leitor ou digite código ou nome" aria-label="Código ou nome" autocomplete="off" enterkeyhint="done"></form>
-    <div id="achou"></div><p id="erro-venda" class="neg" role="alert"></p><div id="sacola"></div>
-    <h2>Minhas vendas de hoje</h2><div id="hoje"></div>`;
+    <div id="achou"></div><p id="erro-venda" class="neg" role="alert"></p><div id="sacola"></div></section>
+    <section><h2>Minhas vendas de hoje</h2><div id="hoje"></div></section>`;
   const bip=$('#bip');
   const sugerir=()=>{
     const t=bip.value.trim().toLowerCase();
