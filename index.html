@@ -532,6 +532,8 @@ function formProduto(p,categoriaInicial){
     },
     p?`<button type="button" class="perigo" data-acao="excluir" data-id="${p.id}">Excluir</button>`:'');
   const f=$('#janela form'),e=f.elements;
+  // Quem tem a nota fiscal cadastra tudo de uma vez, sem preencher campo por campo.
+  if(!p)f.querySelector('.rodape').insertAdjacentHTML('beforebegin','<p class="info">Tem a nota fiscal?</p>'+cartaoNota.replace('<button ','<button type="button" '));
   if(p)f.dataset.id=p.id;
   // Depois de "Salvar", para o Enter continuar valendo como salvar simples.
   if(!p){
