@@ -389,9 +389,7 @@ const telas={
     const mes=db.vendas.filter(v=>v.data.startsWith(hoje().slice(0,7)));
     const soma=l=>l.reduce((s,v)=>s+v.preco*v.qtd,0);
     const avisos=db.produtos.filter(alertas);
-    const doDia=db.vendas.filter(v=>v.data===hoje());
-    const fimDoDia=new Date().getHours()>=HORA_RESUMO&&localStorage.getItem(ENVIADO)!==hoje()?botaoResumo(doDia,hoje()):'';
-    return `${fimDoDia}<button class="forte grande" data-acao="escolher">${ICONES.vendas} Vender</button>
+    return `<button class="forte grande" data-acao="escolher">${ICONES.vendas} Vender</button>
       <button class="linha-produto" data-acao="codigos">📷 Venda por código ou foto</button>
     <div class="cards">${card('Vendido hoje',reais(soma(mes.filter(v=>v.data===hoje()))))}${card('Vendido este mês',reais(soma(mes)))}</div>
     <h2>Precisa de atenção</h2>
@@ -797,7 +795,7 @@ const telasVendas={
     const soma=(l,f)=>l.reduce((s,x)=>s+f(x),0),valor=x=>x.preco*x.qtd;
     const formas=[...PAGAMENTOS,...(v.some(x=>!x.pag)?['']:[])],daForma=f=>soma(v,x=>partesDe(x)[f]||0);
     const porQuem=Object.entries(v.reduce((o,x)=>(o[x.vendedora||'Loja']=(o[x.vendedora||'Loja']||0)+valor(x),o),{}));
-    return `<label>Dia<input type="date" id="dia" value="${dia}"></label>${botaoResumo(v,dia)}
+    return `<label>Dia<input type="date" id="dia" value="${dia}"></label>
       <div class="box"><h3>Vendas do dia</h3>${formas.map(f=>linhaValor(f||'Não informado',daForma(f))).join('')}
         <div class="par total"><span>Total vendido</span><b>${reais(soma(v,valor))}</b></div></div>
       <div class="box"><h3>Fiado recebido no dia</h3>${['Dinheiro','Pix','Cartão'].map(f=>linhaValor(f,soma(pg.filter(x=>x.pag===f),x=>x.valor))).join('')}</div>
