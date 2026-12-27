@@ -134,6 +134,14 @@ nav .mais{border-radius:50%}
 .linha-produto:first-child{margin-top:0}
 .linha-produto span{min-width:0}.linha-produto small{display:block;font-weight:400;color:var(--cinza)}
 #janela>h2{margin-top:0}#janela>input{width:100%;margin-bottom:10px}
+.ler{display:flex;justify-content:center;align-items:center;min-height:56px;border:2px dashed var(--cor2);border-radius:16px;background:var(--claro);color:var(--cor);font-weight:700;cursor:pointer;position:relative}
+.ler input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0;padding:0}
+#lido:empty,#ganho:empty{display:none}
+.sugestoes{display:flex;gap:8px;margin:-4px 0 10px}.sugestoes button{flex:1;min-height:40px;padding:6px}
+#repetido{margin:0 0 12px;border-color:var(--cor2);background:var(--claro);justify-content:center;text-align:center}
+#repetido[hidden]{display:none}
+details{margin:6px 0 10px}summary{cursor:pointer;font-weight:600;color:var(--cor);padding:10px 0}
+.outro{width:100%;margin-top:8px}
 </style>
 </head>
 <body>
@@ -314,19 +322,70 @@ function reduzirFoto(arquivo){
     img.onerror=falha;img.src=url;
   });
 }
-function formProduto(p){
+// Leitor de código de barras por foto. A biblioteca só é baixada quando usam o botão.
+let leitor;
+function carregarLeitor(){
+  return leitor||=new Promise((ok,falha)=>{
+    const t=document.createElement('script');
+    t.src='https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js';
+    t.integrity='sha384-SC+eeXw6D/wcY+7WXZ/FOrAewXC8KjstorLGl/wE/i/pnh5n3WzfaIuDyOHylAof';t.crossOrigin='anonymous';
+    t.onload=()=>ok(new BarcodeDetectionAPI.BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']}));
+    t.onerror=()=>{leitor=null;t.remove();falha()};
+    document.head.append(t);
+  });
+}
+async function dadosDoCodigo(ean){
+  try{
+    const r=await fetch(`https://world.openbeautyfacts.org/api/v2/product/${ean}.json?fields=product_name,brands,image_front_url`,{signal:AbortSignal.timeout(8000)});
+    return (await r.json()).product||{};
+  }catch{return{}}
+}
+async function usarCodigo(ean){
+  const f=$('#janela form');if(!f)return;
+  const ja=db.produtos.find(p=>p.ean===ean&&p.id!==f.dataset.id);
+  if(ja&&!f.dataset.id)return acoes.comprar(ja.id); // já cadastrado: é só somar no estoque
+  const e=f.elements,info=$('#lido');
+  e.ean.value=ean;info.textContent='Código lido. Procurando o produto…';
+  const d=await dadosDoCodigo(ean);
+  if(!f.isConnected)return;
+  if(d.product_name&&!e.nome.value)e.nome.value=d.product_name;
+  if(d.brands&&!e.detalhe.value)e.detalhe.value=d.brands.split(',')[0];
+  if(d.image_front_url?.startsWith('https://')){e.fotoachada.value=d.image_front_url;$('#previa').innerHTML=`<img class="foto" src="${esc(d.image_front_url)}" alt="">`}
+  info.textContent=d.product_name?'Achei o produto. Confira o nome e coloque os preços.':'Código guardado. Esse produto não está na base: escreva o nome. Na próxima vez o código é reconhecido.';
+  f.dispatchEvent(new Event('input'));
+}
+async function lerFotoDoCodigo(arquivo){
+  const info=$('#lido');info.textContent='Lendo o código…';
+  try{
+    const achados=await (await carregarLeitor()).detect(arquivo);
+    const ean=achados.map(a=>a.rawValue).find(eanValido);
+    if(!info.isConnected)return;
+    if(ean)return usarCodigo(ean);
+    info.textContent='Não consegui ler. Tire outra foto de perto, com o código reto e bem iluminado.';
+  }catch{info.textContent='Não consegui abrir o leitor. Confira a internet e tente de novo.'}
+}
+function formProduto(p,categoriaInicial){
+  let outro=false;
   abrir(p?'Editar produto':'Novo produto',
-    campo('Nome','nome',p?.nome,'required')+
-    `<label>Categoria<select name="categoria">${CATEGORIAS.map(c=>`<option ${c===p?.categoria?'selected':''}>${c}</option>`).join('')}</select></label>`+
-    campo('Marca, cor, aroma ou tamanho','detalhe',p?.detalhe)+
+    (p?'':`<label class="ler">📷 Ler código de barras<input type="file" id="lercodigo" accept="image/*" capture="environment"></label>`)+
+    `<p id="lido" class="info" role="status"></p>`+
+    campo('Nome','nome',p?.nome,'required list="nomes" autocomplete="off"')+
+    `<datalist id="nomes">${db.produtos.map(x=>`<option value="${esc(x.nome)}">`).join('')}</datalist>
+    <button type="button" id="repetido" class="linha-produto" hidden></button>`+
+    `<label>Categoria<select name="categoria">${CATEGORIAS.map(c=>`<option ${c===(p?.categoria||categoriaInicial)?'selected':''}>${c}</option>`).join('')}</select></label>`+
     `<div class="dupla">${dinheiro('Paguei (cada)','custo',p?.custo)}${dinheiro('Vendo por (cada)','venda',p?.venda)}</div>`+
-    `<div class="dupla">${inteiro('Quantidade','qtd',p?.qtd??1)}${inteiro('Avisar quando chegar em','minimo',p?.minimo??1)}</div>`+
+    `<div class="sugestoes">${[50,80,100].map(m=>`<button type="button" data-margem="${m}">+${m}%</button>`).join('')}</div>
+    <p id="ganho" class="info"></p>`+
+    inteiro('Quantidade','qtd',p?.qtd??1)+
+    `<div class="achado"><span class="foto" id="previa">${p?.foto?`<img class="foto" src="${esc(p.foto)}" alt="">`:'📷'}</span>
+      <label style="margin:0;flex:1">Foto do produto<input type="file" name="foto" accept="image/*"></label></div>
+    <input type="hidden" name="fotoachada">
+    <details><summary>Mais detalhes</summary>`+
+    campo('Marca, cor, aroma ou tamanho','detalhe',p?.detalhe)+
+    inteiro('Avisar quando chegar em','minimo',p?.minimo??1)+
     campo('Validade (se tiver)','validade',p?.validade,'type="date"')+
     campo('Código de barras (se tiver)','ean',p?.ean,'inputmode="numeric"')+
-    `<div class="achado"><span class="foto" id="previa">${p?.foto?`<img class="foto" src="${esc(p.foto)}" alt="">`:'📷'}</span>
-      <div><button type="button" data-acao="buscarfoto">Buscar foto</button><br><a id="google" href="#" target="_blank" rel="noopener">Procurar no Google</a></div></div>
-    <input type="hidden" name="fotoachada">`+
-    `<label>Ou tire / escolha uma foto<input type="file" name="foto" accept="image/*"></label>`,
+    `<p><button type="button" data-acao="buscarfoto">Buscar foto pelo código</button> <a id="google" href="#" target="_blank" rel="noopener">Procurar no Google</a></p></details>`,
     'Salvar',
     async f=>{
       let foto=f.get('fotoachada')||p?.foto||'';
@@ -335,10 +394,35 @@ function formProduto(p){
       const nome=f.get('nome').trim();if(!nome){alert('Escreva o nome do produto.');return false}
       const dados={ean:f.get('ean').trim(),nome,categoria:f.get('categoria'),detalhe:f.get('detalhe').trim(),custo:centavos(f.get('custo')),venda:centavos(f.get('venda')),qtd:+f.get('qtd'),minimo:+f.get('minimo'),validade:f.get('validade'),foto};
       aviso('Produto salvo');p?Object.assign(p,dados):db.produtos.push({id:crypto.randomUUID?.()||String(Date.now()+Math.random()),...dados});
+      if(outro)setTimeout(()=>formProduto(null,dados.categoria));
     },
     p?`<button type="button" class="perigo" data-acao="excluir" data-id="${p.id}">Excluir</button>`:'');
-  const f=$('#janela form'),g=()=>$('#google').href=linkGoogle(f.elements.nome.value+' '+f.elements.detalhe.value);
-  f.oninput=g;g();
+  const f=$('#janela form'),e=f.elements;
+  if(p)f.dataset.id=p.id;
+  // Depois de "Salvar", para o Enter continuar valendo como salvar simples.
+  if(!p){
+    f.insertAdjacentHTML('beforeend','<button class="outro">Salvar e cadastrar outro</button>');
+    f.querySelector('.outro').onclick=()=>outro=true;
+  }
+  let escolheuCategoria=!!p;
+  e.categoria.onchange=()=>escolheuCategoria=true;
+  f.addEventListener('invalid',ev=>{const d=ev.target.closest('details');if(d)d.open=true},true);
+  const atualizar=()=>{
+    const nome=e.nome.value.trim();
+    $('#google').href=linkGoogle(nome+' '+e.detalhe.value);
+    if(!escolheuCategoria&&nome){const c=adivinharCategoria(nome);e.categoria.value=c==='Outros'&&categoriaInicial?categoriaInicial:c}
+    const ja=!p&&db.produtos.find(x=>x.nome.trim().toLowerCase()===nome.toLowerCase()),r=$('#repetido');
+    r.hidden=!ja;
+    if(ja){r.textContent=`Você já tem esse (${ja.qtd} un). Tocar para somar no estoque`;r.onclick=()=>acoes.comprar(ja.id)}
+    const c=centavos(e.custo.value),v=centavos(e.venda.value);
+    $('#ganho').textContent=e.custo.value&&e.venda.value?(v<c?`Atenção: prejuízo de ${reais(c-v)} em cada`:`Você ganha ${reais(v-c)} em cada`):'';
+  };
+  f.querySelectorAll('[data-margem]').forEach(b=>b.onclick=()=>{
+    if(!e.custo.value){$('#ganho').textContent='Primeiro escreva quanto pagou.';return e.custo.focus()}
+    e.venda.value=(Math.round(centavos(e.custo.value)*(1+b.dataset.margem/100))/100).toFixed(2);atualizar();
+  });
+  if(!p)$('#lercodigo').onchange=ev=>{const a=ev.target.files[0];ev.target.value='';if(a)lerFotoDoCodigo(a)};
+  f.oninput=atualizar;atualizar();
 }
 function baixar(nome,texto,tipo){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([texto],{type:tipo}));a.download=nome;a.click();
