@@ -1066,7 +1066,8 @@ function revisarNota(nota){
   (async()=>{for(const[k,i]of itens.entries()){
     if(!form.isConnected)return;
     if(i.antigo?.foto)continue;
-    i.foto=await buscarFoto(i.ean);
+    // Pelo código de barras; se não achar, pelo nome no Google. Aparece já na conferência.
+    i.foto=await buscarFoto(i.ean)||(ONLINE&&form.isConnected&&await fotoPeloNome(i.nome))||'';
     if(i.foto&&form.isConnected)form.querySelector(`.linha[data-k="${k}"] span.foto`).innerHTML=`<img class="foto" src="${esc(i.foto)}" alt="">`;
   }})();
 }
