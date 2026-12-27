@@ -328,7 +328,7 @@ function salvar(){
   try{localStorage.setItem(CHAVE,JSON.stringify(db))}
   catch{alert('Não coube no aparelho. Tente cadastrar sem foto e faça uma cópia de segurança.');db=JSON.parse(localStorage.getItem(CHAVE)||'{"produtos":[],"vendas":[]}')}
   desenhar();
-  if(ONLINE){marcar({pendente:true});mudancas++;enviar()}
+  if(ONLINE){marcar({pendente:true});mudancas++;enviar();completarFotos()}
 }
 function alertas(p){
   let s='';
@@ -1094,6 +1094,37 @@ function guardarSessao(d,manter,papel){
   (manter?localStorage:sessionStorage).setItem(LOGADO,JSON.stringify({manter,token:d.access_token,renovar:d.refresh_token,expira:Date.now()+d.expires_in*1000,
     id:d.user.id,papel,nome:d.user.user_metadata?.nome||d.user.email.split('@')[0]}));
 }
+// Foto pelo nome: a função "buscar-foto" do Supabase pesquisa no Google Imagens.
+// Devolve '' quando não achou e null quando a busca não está disponível.
+async function fotoPeloNome(nome){
+  try{
+    await renovarSessao();
+    const r=await fetch(`${BANCO.url}/functions/v1/buscar-foto`,{method:'POST',signal:AbortSignal.timeout(30000),
+      headers:{apikey:BANCO.chave,Authorization:'Bearer '+sessao().token,'Content-Type':'application/json'},body:JSON.stringify({nome})});
+    if(!r.ok)return null;
+    const foto=(await r.json()).foto||'';
+    return foto.startsWith('data:image/jpeg;base64,')?foto:'';
+  }catch{return null}
+}
+// Completa, um por um, os produtos sem foto. Quem não foi achado não é procurado de novo.
+let completando=false;
+async function completarFotos(){
+  if(completando||!ONLINE||!sessao()||sessao().papel==='vendedora')return;
+  completando=true;
+  try{
+    let p;
+    while(!$('#janela').open&&(p=db.produtos.find(x=>!x.foto&&!x.buscouFoto))){
+      const foto=await fotoPeloNome([p.nome,p.detalhe].filter(Boolean).join(' '));
+      if(foto===null||$('#janela').open)break;
+      const atual=achar(p.id);if(!atual||atual.foto)continue;
+      atual.buscouFoto=true;if(foto)atual.foto=foto;salvar();
+    }
+  }finally{completando=false}
+}
+async function renovarSessao(){
+  const s=sessao();if(!s)throw new Error('sair');
+  if(Date.now()>s.expira-60000)guardarSessao(await autenticar('refresh_token',{refresh_token:s.renovar}),s.manter,s.papel);
+}
 async function api(caminho,opcoes={}){
   let s=sessao();if(!s)throw new Error('sair');
   if(Date.now()>s.expira-60000){
@@ -1160,6 +1191,7 @@ async function puxar(){
     else{const semCodigo=linha.dados.produtos.some(p=>!p.codigo);adotar(linha);if(semCodigo)salvar()}
     if(estado().pendente)await enviar();else status('');
     await trazerVendas();
+    completarFotos();
   }catch(e){if(e.message!=='sair')status('Sem conexão. Mostrando a cópia deste aparelho.')}
 }
 // Duas abas dividem a mesma cópia no aparelho: quando uma muda, a outra pega a nova.
@@ -1287,6 +1319,7 @@ function cadastrarVendedora(){
     try{
       const arq=d.get('foto');let foto='';
       if(arq?.size)try{foto=await reduzirFoto(arq)}catch{return erro('Não consegui ler essa foto.')}
+      if(!foto){erro('Procurando a foto…');foto=await fotoPeloNome(nome)||'';erro('')}
       painel=await api('rpc/cadastrar_produto',{method:'POST',body:JSON.stringify({produto:{id,nome,categoria:d.get('categoria'),venda,qtd:+d.get('qtd'),ean:d.get('ean').trim(),foto}})});
       j.close();aviso('Produto cadastrado');desenharPainel();
     }catch(x){if(x.message!=='sair')erro(x.status===400&&x.aviso?x.aviso:'Sem resposta da internet. Tente salvar de novo.')}
