@@ -250,6 +250,7 @@ a.zap{background:var(--verde);border-color:var(--verde);color:#fff}
 /* Fundo com detalhes dourados, atrás de tudo. */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='%23f783ac' fill-opacity='.2'%3E%3Ccircle cx='1440' cy='0' r='260'/%3E%3Ccircle cx='0' cy='900' r='300'/%3E%3Ccircle cx='0' cy='900' r='180'/%3E%3C/g%3E%3Cg fill='%23d4a94e' fill-opacity='.75'%3E%3Cpath transform='translate(150 70) scale(1.2)' d='M0-10L3-3L10 0L3 3L0 10L-3 3L-10 0L-3-3Z'/%3E%3Cpath transform='translate(690 40) scale(0.7)' d='M0-10L3-3L10 0L3 3L0 10L-3 3L-10 0L-3-3Z'/%3E%3Cpath transform='translate(1330 120) scale(1)' d='M0-10L3-3L10 0L3 3L0 10L-3 3L-10 0L-3-3Z'/%3E%3Cpath transform='translate(80 520) scale(0.8)' d='M0-10L3-3L10 0L3 3L0 10L-3 3L-10 0L-3-3Z'/%3E%3Cpath transform='translate(1370 600) scale(1.3)' d='M0-10L3-3L10 0L3 3L0 10L-3 3L-10 0L-3-3Z'/%3E%3Cpath transform='translate(520 860) scale(1.1)' d='M0-10L3-3L10 0L3 3L0 10L-3 3L-10 0L-3-3Z'/%3E%3Cpath transform='translate(960 800) scale(0.7)' d='M0-10L3-3L10 0L3 3L0 10L-3 3L-10 0L-3-3Z'/%3E%3Cpath transform='translate(1180 30) scale(0.6)' d='M0-10L3-3L10 0L3 3L0 10L-3 3L-10 0L-3-3Z'/%3E%3Cpath transform='translate(300 780) scale(0.6)' d='M0-10L3-3L10 0L3 3L0 10L-3 3L-10 0L-3-3Z'/%3E%3C/g%3E%3Cg fill='none' stroke='%23d4a94e' stroke-opacity='.55' stroke-width='2'%3E%3Cpath d='M960 900C1040 750 1220 690 1440 700'/%3E%3Cpath d='M1040 900C1120 800 1280 760 1440 780'/%3E%3Cpath d='M0 200C130 190 230 130 280 0'/%3E%3C/g%3E%3C/svg%3E") center/cover}
 @media print{body::before{display:none}}
+a.resumo-zap.botao{display:block;text-align:center;text-decoration:none;background:var(--cor);color:#fff;padding:14px;border-radius:14px;margin-bottom:12px;font-weight:700}
 </style>
 </head>
 <body>
@@ -384,7 +385,9 @@ const telas={
     const mes=db.vendas.filter(v=>v.data.startsWith(hoje().slice(0,7)));
     const soma=l=>l.reduce((s,v)=>s+v.preco*v.qtd,0);
     const avisos=db.produtos.filter(alertas);
-    return `<button class="forte grande" data-acao="escolher">${ICONES.vendas} Vender</button>
+    const doDia=db.vendas.filter(v=>v.data===hoje());
+    const fimDoDia=new Date().getHours()>=HORA_RESUMO&&localStorage.getItem(ENVIADO)!==hoje()?botaoResumo(doDia,hoje()):'';
+    return `${fimDoDia}<button class="forte grande" data-acao="escolher">${ICONES.vendas} Vender</button>
       <button class="linha-produto" data-acao="codigos">📷 Venda por código ou foto</button>
     <div class="cards">${card('Vendido hoje',reais(soma(mes.filter(v=>v.data===hoje()))))}${card('Vendido este mês',reais(soma(mes)))}</div>
     <h2>Precisa de atenção</h2>
@@ -424,7 +427,11 @@ function desenhar(){
 function abrir(titulo,campos,botao,enviar,extra=''){
   const j=$('#janela');
   j.innerHTML=`<form><h2>${titulo}</h2>${campos}<div class="rodape">${extra}<button type="button" data-acao="fechar">Cancelar</button><button class="forte">${botao}</button></div></form>`;
-  j.querySelector('form').onsubmit=async e=>{e.preventDefault();if(await enviar(new FormData(e.target))!==false){j.close();salvar()}};
+  let ocupado=false;
+  j.querySelector('form').onsubmit=async e=>{
+    e.preventDefault();if(ocupado)return;ocupado=true;
+    try{if(await enviar(new FormData(e.target))!==false){j.close();salvar()}}finally{ocupado=false}
+  };
   j.showModal();
 }
 const campo=(rotulo,nome,valor='',extra='')=>`<label>${rotulo}<input name="${nome}" value="${esc(valor)}" ${extra}></label>`;
@@ -507,6 +514,7 @@ function formProduto(p,categoriaInicial){
     `<p><button type="button" data-acao="buscarfoto">Buscar foto pelo código</button> <a id="google" href="#" target="_blank" rel="noopener">Procurar no Google</a></p></details>`,
     'Salvar',
     async f=>{
+      if(p){p=achar(p.id);if(!p){alert('Esse produto foi apagado em outro lugar.');return}}
       let foto=f.get('fotoachada')||p?.foto||'';
       const arq=f.get('foto');
       if(arq&&arq.size){try{foto=await reduzirFoto(arq)}catch{alert('Não consegui ler essa foto.');return false}}
@@ -659,6 +667,8 @@ function vendaPorCodigo(){
     if(erro)return alert(erro);
     const fiado=pag==='Fiado'||partes?.Fiado>0,cliente=fiado?acharCliente(form.elements.cliente.value):'';
     if(fiado&&!cliente)return alert('Escreva o nome da cliente.');
+    const falta=vender.find(i=>!(achar(i.p.id)?.qtd>=i.qtd));
+    if(falta){alert(`O estoque de ${falta.p.nome} mudou. Confira a lista.`);return listar()}
     const fatias=repartir(partes,vender.map(i=>i.qtd*centavos(i.preco)));
     const feitas=vender.map((i,k)=>{
       const p=achar(i.p.id);p.qtd-=i.qtd;
@@ -729,19 +739,30 @@ const nomeLimpo=n=>String(n||'').trim().replace(/\s+/g,' ');
 // Usa a grafia já cadastrada, para "maria" e "Maria" serem a mesma cliente.
 const acharCliente=n=>clientes().find(c=>c.toLowerCase()===nomeLimpo(n).toLowerCase())||nomeLimpo(n);
 const zap=texto=>'https://wa.me/?text='+encodeURIComponent(texto);
+// Depois de vender só confirma na tela; a mensagem vai uma vez, no fim do dia.
 function mostrarComprovante(vendas){
   if(!vendas.length)return;
   const v0=vendas[0],total=vendas.reduce((s,v)=>s+v.preco*v.qtd,0);
-  const texto=['*Bella Glow* — Joias e Cosméticos',dataBR(v0.data||hoje()),'',
-    ...vendas.map(v=>`${v.qtd} × ${v.nome} — ${reais(v.preco*v.qtd)}`),'',`*Total: ${reais(total)}*`,
-    v0.pag?`Pagamento: ${rotuloPag(vendas)}${v0.cliente?' ('+v0.cliente+')':''}`:'','Obrigada pela preferência! 💕'].join('\n');
   const j=$('#janela');if(j.open)j.close();
   j.innerHTML=`<h2>Venda registrada</h2><p>${vendas.map(v=>`${v.qtd} × ${esc(v.nome)}`).join('<br>')}</p>
     <p><b>Total ${reais(total)}</b>${v0.pag?' · '+esc(rotuloPag(vendas)):''}</p>
-    <a class="linha-produto zap" href="${esc(zap(texto))}" target="_blank" rel="noopener">Mandar comprovante no WhatsApp</a>
     <div class="rodape"><button type="button" class="forte" data-acao="fechar">Fechar</button></div>`;
   j.showModal();
 }
+const HORA_RESUMO=18,ENVIADO='estoque-resumo-enviado';
+function textoDoDia(vendas,dia){
+  const total=vendas.reduce((s,v)=>s+v.preco*v.qtd,0),pecas=vendas.reduce((s,v)=>s+v.qtd,0);
+  const formas=PAGAMENTOS.map(f=>[f,vendas.reduce((s,v)=>s+(partesDe(v)[f]||0),0)]).filter(x=>x[1]>0);
+  return['*Bella Glow* — vendas de '+dataBR(dia),'',`*Total vendido: ${reais(total)}*`,pecas===1?'1 peça':pecas+' peças','',...formas.map(([f,c])=>`${f}: ${reais(c)}`)].join('\n');
+}
+// Depois das 18h, se o resumo de hoje ainda não foi enviado, o botão fica em destaque.
+function botaoResumo(vendas,dia){
+  if(!vendas.length)return'';
+  const lembrar=dia===hoje()&&new Date().getHours()>=HORA_RESUMO&&localStorage.getItem(ENVIADO)!==dia;
+  return `${lembrar?'<p class="info" role="status"><b>Fim do dia: falta mandar o total.</b></p>':''}
+    <a class="${lembrar?'botao forte':'linha-produto zap'} resumo-zap" data-dia="${dia}" href="${esc(zap(textoDoDia(vendas,dia)))}" target="_blank" rel="noopener">Mandar total do dia no WhatsApp</a>`;
+}
+document.addEventListener('click',e=>{const a=e.target.closest('.resumo-zap');if(a)localStorage.setItem(ENVIADO,a.dataset.dia)});
 function fiados(){
   const c={};
   const de=n=>c[n.toLowerCase()]||={nome:n,deve:0,itens:[]};
@@ -755,7 +776,7 @@ const telasVendas={
   lista:()=>`<div class="lista">${[...db.vendas].reverse().map(v=>`<div class="box">
       <b>${esc(v.nome)}</b><div class="info">${[dataBR(v.data),`${v.qtd} × ${reais(v.preco)}`,rotuloPag([v]),v.cliente,v.vendedora].filter(Boolean).map(esc).join(' · ')}</div>
       <div>Total ${reais(v.preco*v.qtd)} · <span class="${v.preco<v.custo?'neg':'lucro'}">lucro ${reais((v.preco-v.custo)*v.qtd)}</span></div>
-      <p class="botoes"><button data-acao="comprovante" data-id="${v.id}">Comprovante</button><button class="perigo" data-acao="estornar" data-id="${v.id}">Desfazer venda</button></p></div>`).join('')||'<div class="vazio">Nenhuma venda ainda.</div>'}</div>`,
+      <p class="botoes"><button data-acao="comprovante" data-id="${v.id}">Ver venda</button><button class="perigo" data-acao="estornar" data-id="${v.id}">Desfazer venda</button></p></div>`).join('')||'<div class="vazio">Nenhuma venda ainda.</div>'}</div>`,
   fiado:()=>{
     const l=fiados();
     return `<div class="cards">${card('Total a receber',reais(l.reduce((s,x)=>s+Math.max(0,x.deve),0)))}${card('Clientes devendo',l.filter(x=>x.deve>0).length)}</div>
@@ -770,7 +791,7 @@ const telasVendas={
     const soma=(l,f)=>l.reduce((s,x)=>s+f(x),0),valor=x=>x.preco*x.qtd;
     const formas=[...PAGAMENTOS,...(v.some(x=>!x.pag)?['']:[])],daForma=f=>soma(v,x=>partesDe(x)[f]||0);
     const porQuem=Object.entries(v.reduce((o,x)=>(o[x.vendedora||'Loja']=(o[x.vendedora||'Loja']||0)+valor(x),o),{}));
-    return `<label>Dia<input type="date" id="dia" value="${dia}"></label>
+    return `<label>Dia<input type="date" id="dia" value="${dia}"></label>${botaoResumo(v,dia)}
       <div class="box"><h3>Vendas do dia</h3>${formas.map(f=>linhaValor(f||'Não informado',daForma(f))).join('')}
         <div class="par total"><span>Total vendido</span><b>${reais(soma(v,valor))}</b></div></div>
       <div class="box"><h3>Fiado recebido no dia</h3>${['Dinheiro','Pix','Cartão'].map(f=>linhaValor(f,soma(pg.filter(x=>x.pag===f),x=>x.valor))).join('')}</div>
@@ -865,7 +886,9 @@ const acoes={
       if(erro){alert(erro);return false}
       const fiado=pag==='Fiado'||partes?.Fiado>0,cliente=fiado?acharCliente(f.get('cliente')):'';
       if(fiado&&!cliente){alert('Escreva o nome da cliente.');return false}
-      p.qtd-=qtd;
+      const atual=achar(id);
+      if(!atual||qtd>atual.qtd){alert(atual?`Agora só tem ${atual.qtd} no estoque.`:'Esse produto foi apagado.');return false}
+      atual.qtd-=qtd;
       const venda={id:String(Date.now()),produto:p.id,nome:p.nome,qtd,preco:centavos(f.get('preco')),custo:p.custo,data:hoje(),pag,cliente,...(partes&&{partes})};
       db.vendas.push(venda);setTimeout(()=>mostrarComprovante([venda]));
     });
@@ -875,7 +898,8 @@ const acoes={
   comprar(id){
     const p=achar(id);
     abrir('Comprei: '+esc(p.nome),`<div class="dupla">${inteiro('Quantidade','qtd',1,1)}${dinheiro('Paguei em cada','custo',p.custo)}</div>`,'Somar no estoque',f=>{
-      const qtd=+f.get('qtd'),custo=centavos(f.get('custo'));
+      const qtd=+f.get('qtd'),custo=centavos(f.get('custo')),p=achar(id);
+      if(!p){alert('Esse produto foi apagado.');return}
       p.custo=Math.round((p.custo*p.qtd+custo*qtd)/(p.qtd+qtd));p.qtd+=qtd; // custo médio
       aviso('Estoque atualizado');
     });
@@ -1080,8 +1104,9 @@ function adotar(linha){
   marcar({versao:linha.versao,pendente:false,dono:sessao().id});desenhar();
 }
 function conflito(linha){
-  if(confirm('O estoque foi alterado em outro aparelho.\n\nOK: usar o que está na internet (as últimas mudanças deste aparelho são descartadas).\nCancelar: manter o deste aparelho e substituir o da internet.'))adotar(linha);
-  else marcar({versao:linha.versao,pendente:true,dono:sessao().id});
+  // Cancelar (ou fechar a pergunta) sempre preserva o que está na internet.
+  if(temDados()&&confirm('O estoque foi alterado em outro aparelho.\n\nOK: trocar o da internet pelo DESTE aparelho (o que foi feito no outro se perde).\nCancelar: usar o da internet (recomendado).'))marcar({versao:linha.versao,pendente:true,dono:sessao().id});
+  else adotar(linha);
 }
 // As vendas da vendedora ficam numa lista à parte no banco. Aqui elas entram no estoque da dona.
 // "aplicadas" lembra quais já entraram, para uma venda desfeita não voltar.
@@ -1164,6 +1189,7 @@ function entrarVendedora(){
       <div class="box carrinho"><h2>🛍️ Sacola</h2><p id="erro-venda" class="neg" role="alert"></p><div id="sacola"></div>
         <form id="pagto" hidden>${camposPagamento()}<button class="forte grande" id="finalizar"></button></form></div>
       <div class="destaque resumo"><span>Minhas vendas de hoje</span><b id="total-dia">R$ 0,00</b><small id="qtd-dia"></small></div>
+      <div id="resumo-dia"></div>
       <div id="hoje"></div>
     </aside></div>`;
   const bip=$('#bip');
@@ -1226,6 +1252,7 @@ function desenharPainel(){
   const soma=painel.vendas.reduce((s,v)=>s+v.preco*v.qtd,0);
   const pecas=painel.vendas.reduce((s,v)=>s+v.qtd,0);
   $('#total-dia').textContent=reais(soma);$('#qtd-dia').textContent=pecas===1?'1 peça vendida':pecas+' peças vendidas';
+  $('#resumo-dia').innerHTML=botaoResumo(painel.vendas,hoje());
   $('#hoje').innerHTML=painel.vendas.length?`<div class="box">${painel.vendas.map(v=>`<div class="par"><span>${v.qtd} × ${esc(v.nome)}${v.pag?`<small>${esc([rotuloPag([v]),v.cliente].filter(Boolean).join(' · '))}</small>`:''}</span><b>${reais(v.preco*v.qtd)}</b></div>`).join('')}</div>`:'';
   desenharGrade();
 }
@@ -1234,7 +1261,12 @@ async function atualizarPainel(){
   try{
     const novo=await api('rpc/painel_vendedora',{method:'POST',body:'{}'});
     if(!novo)return sair(); // acesso de vendedora retirado
-    painel=novo;status('');desenharPainel();
+    painel=novo;status('');
+    if(!pedido)for(const[id,q]of Object.entries(sacola)){
+      const tem=noPainel(id)?.qtd||0;
+      if(q>tem){if(tem)sacola[id]=tem;else delete sacola[id];$('#erro-venda').textContent='O estoque mudou. Confira a sacola.'}
+    }
+    desenharPainel();
   }catch(e){if(e.message!=='sair')status('Sem conexão com a internet.')}
 }
 async function finalizar(){
