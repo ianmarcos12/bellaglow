@@ -148,6 +148,32 @@ details{margin:6px 0 10px}summary{cursor:pointer;font-weight:600;color:var(--cor
 #pesquisar{display:flex;justify-content:center;align-items:center;min-height:46px;margin:0 0 12px;border:1px solid var(--borda);border-radius:12px;color:var(--cor);font-weight:600;text-decoration:none}
 #pesquisar[hidden]{display:none}
 body.vendedora nav{display:none}
+body.vendedora #app{padding-bottom:30px;min-height:100dvh}
+body.vendedora header{max-width:1280px;margin-bottom:6px}
+.pdv{display:grid;gap:20px;align-items:start}
+.vitrine{min-width:0}
+#bip{min-height:60px;font-size:18px;border:2px solid var(--borda);box-shadow:var(--sombra);margin-bottom:14px}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;max-height:50vh;overflow:auto;padding:2px}
+.grade .vazio{grid-column:1/-1}
+.peca-card{position:relative;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;gap:4px;padding:14px;border-radius:22px;border:1px solid var(--borda);box-shadow:var(--sombra);min-width:0}
+.peca-card:hover:not(:disabled){border-color:var(--cor2);transform:translateY(-2px)}
+.peca-card:disabled{opacity:.45;cursor:default}
+.peca-card .inicial{width:100%;height:74px;border-radius:16px;background:linear-gradient(135deg,var(--claro),#fcc2d7);color:var(--cor);display:grid;place-items:center;font-size:30px;font-weight:800;margin-bottom:6px}
+.peca-card b{font-size:14px;line-height:1.25}.peca-card small{font-weight:400;color:var(--cinza)}
+.peca-card strong{font-size:18px;color:var(--cor);margin-top:auto}
+.peca-card em{position:absolute;top:8px;right:8px;min-width:28px;height:28px;border-radius:20px;background:var(--cor);color:#fff;font-style:normal;display:grid;place-items:center;font-size:14px}
+.carrinho h2{margin:0 0 10px}
+#erro-venda:empty{display:none}
+.resumo{margin-bottom:12px}.resumo b{margin:2px 0}
+#hoje .par span small{display:block;color:var(--cinza)}
+.formas{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 12px}
+.formas legend{font-size:14px;font-weight:600;margin-bottom:6px}
+.formas label{position:relative;margin:0}
+.formas input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.formas span{display:flex;flex-direction:column;align-items:center;border:2px solid var(--borda);border-radius:16px;padding:8px 2px;font-size:13px;pointer-events:none}
+.formas span i{font-style:normal;font-size:20px}
+.formas input:checked+span{border-color:var(--cor);background:var(--claro);color:var(--cor)}
+.formas input:focus-visible+span{outline:3px solid var(--cor2)}
 .peca{display:grid;grid-template-columns:1fr 44px 32px 44px;gap:8px;align-items:center;text-align:center;padding:8px 0;border-bottom:1px solid var(--borda)}
 .peca>div{text-align:left;min-width:0}.peca small{display:block;color:var(--cinza)}.peca button{padding:0}
 .peca+.grande{margin-top:14px}
@@ -166,7 +192,7 @@ body.vendedora nav{display:none}
   #aviso{bottom:24px}
   .cards{grid-template-columns:repeat(2,1fr)}
   body.vendedora #app{padding-left:0}
-  body.vendedora #tela{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:start}
+  body.vendedora #tela{max-width:1280px}
 }
 .botoes{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0}.botoes>*{flex:1}
 .botao,a.zap{display:flex;justify-content:center;align-items:center;min-height:46px;border:1px solid var(--borda);border-radius:24px;font-weight:600;text-decoration:none;text-align:center;padding:8px 12px}
@@ -185,6 +211,22 @@ a.zap{background:var(--verde);border-color:var(--verde);color:#fff}
   .etiqueta small{font-size:8pt;white-space:nowrap;overflow:hidden;max-width:100%}.etiqueta b{font-size:11pt}
   .etiqueta .barras{width:100%;height:11mm;fill:#000;stroke:none}
   @page{margin:8mm}
+}
+@media(min-width:900px){
+  .pdv{grid-template-columns:minmax(0,1fr) 390px}
+  .grade{max-height:calc(100dvh - 200px)}
+  .caixa{position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow:auto}
+}
+/* Login no computador: tela inteira, logo de um lado e entrada do outro. */
+@media(min-width:900px){
+  #entrada{padding:0;display:block;background:var(--sup)}
+  .login{max-width:none;min-height:100dvh;border-radius:0;box-shadow:none;padding:0;display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:1fr repeat(4,auto) 1fr}
+  .login .logo{grid-column:1;grid-row:1/-1;width:100%;height:100%;min-height:100dvh;margin:0;aspect-ratio:auto;object-fit:contain;padding:8vw;background:radial-gradient(circle at 50% 45%,#fff 0,var(--claro) 55%,#fcc2d7 100%)}
+  .login>:not(.logo){grid-column:2;justify-self:center;width:min(440px,80%)}
+  .login h1{grid-row:2;font-size:40px;text-align:left}
+  .login>p{grid-row:3;text-align:left;font-size:17px}
+  .login form{grid-row:4}.login>.link{grid-row:5}
+  .login input:not([type=checkbox]){min-height:56px}.login .forte{min-height:58px;font-size:18px}
 }
 </style>
 </head>
@@ -605,7 +647,8 @@ function vendaPorCodigo(){
 /* ---- Pagamento, comprovante, fiado e fechamento ---- */
 const PAGAMENTOS=['Dinheiro','Pix','Cartão','Fiado'];
 const clientes=()=>[...new Set([...db.vendas,...(db.pagamentos||[])].map(x=>x.cliente).filter(Boolean))];
-const camposPagamento=()=>`<label>Como pagou<select name="pag">${PAGAMENTOS.map(p=>`<option>${p}</option>`).join('')}</select></label>
+const ICONE_PAG={Dinheiro:'💵',Pix:'⚡',Cartão:'💳',Fiado:'📒'};
+const camposPagamento=()=>`<fieldset class="formas"><legend>Como pagou</legend>${PAGAMENTOS.map((p,i)=>`<label><input type="radio" name="pag" value="${p}" ${i?'':'checked'}><span><i>${ICONE_PAG[p]}</i>${p}</span></label>`).join('')}</fieldset>
   <label class="so-fiado" hidden>Nome da cliente<input name="cliente" list="clientes" autocomplete="off"></label>
   <datalist id="clientes">${clientes().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
   <label class="so-dinheiro">Recebi em dinheiro (para ver o troco)<input name="recebi" type="number" min="0" step="0.01" inputmode="decimal"></label>
@@ -1041,24 +1084,23 @@ const noPainel=id=>painel.produtos.find(p=>p.id===id);
 function entrarVendedora(){
   $('#entrada').hidden=true;$('#app').hidden=false;document.body.classList.add('vendedora');
   $('#quem').textContent='';
-  $('#tela').innerHTML=`<section><h2>Nova venda</h2>
-    <form id="bipar"><input id="bip" placeholder="Passe o leitor ou digite código ou nome" aria-label="Código ou nome" autocomplete="off" enterkeyhint="done"></form>
-    <div id="achou"></div><p id="erro-venda" class="neg" role="alert"></p><div id="sacola"></div>
-    <form id="pagto" class="box" hidden>${camposPagamento()}<button class="forte grande" id="finalizar"></button></form></section>
-    <section><h2>Minhas vendas de hoje</h2><div id="hoje"></div></section>`;
+  $('#tela').innerHTML=`<div class="pdv">
+    <section class="vitrine">
+      <form id="bipar"><input id="bip" placeholder="🔎  Passe o leitor ou digite código ou nome" aria-label="Código ou nome" autocomplete="off" enterkeyhint="done"></form>
+      <div id="achou" class="grade"></div>
+    </section>
+    <aside class="caixa">
+      <div class="box carrinho"><h2>🛍️ Venda atual</h2><p id="erro-venda" class="neg" role="alert"></p><div id="sacola"></div>
+        <form id="pagto" hidden>${camposPagamento()}<button class="forte grande" id="finalizar"></button></form></div>
+      <div class="destaque resumo"><span>Minhas vendas de hoje</span><b id="total-dia">R$ 0,00</b><small id="qtd-dia"></small></div>
+      <div id="hoje"></div>
+    </aside></div>`;
   const bip=$('#bip');
-  const sugerir=()=>{
-    const t=bip.value.trim().toLowerCase();
-    return !painel||t.length<2||/^\d+$/.test(t)?[]:painel.produtos.filter(p=>textoBusca({...p,detalhe:p.detalhe||''}).includes(t)).slice(0,6);
-  };
-  bip.oninput=()=>{
-    $('#erro-venda').textContent='';
-    $('#achou').innerHTML=sugerir().map(p=>`<button type="button" class="linha-produto" data-por="${esc(p.id)}"><span><b>${esc(p.nome)}</b><small>Cód. ${esc(p.codigo||'')} · ${p.qtd} un</small></span><b>${reais(p.venda)}</b></button>`).join('');
-  };
+  bip.oninput=()=>{$('#erro-venda').textContent='';desenharGrade()};
   $('#bipar').onsubmit=e=>{
     e.preventDefault();
     const v=bip.value.trim();if(!v||!painel)return;
-    const s=sugerir(),p=painel.produtos.find(p=>p.codigo===v||p.ean===v)||(s.length===1?s[0]:null);
+    const s=/^\d+$/.test(v)?[]:filtrados(),p=painel.produtos.find(p=>p.codigo===v||p.ean===v)||(s.length===1?s[0]:null);
     if(p)return porNaSacola(p.id,1);
     $('#erro-venda').textContent=s.length?'Toque no produto certo.':`Não achei "${v}".`;
     bip.select();
@@ -1069,27 +1111,44 @@ function entrarVendedora(){
   $('#pagto').onsubmit=e=>{e.preventDefault();finalizar()};
   desenharPainel();bip.focus();atualizarPainel();
 }
+// Produtos à vista: toca no cartão e ele entra na venda.
+function filtrados(){
+  const t=($('#bip')?.value||'').trim().toLowerCase();
+  return painel.produtos.filter(p=>textoBusca({...p,detalhe:p.detalhe||''}).includes(t)).sort((a,b)=>(b.qtd>0)-(a.qtd>0)||a.nome.localeCompare(b.nome,'pt-BR'));
+}
+function desenharGrade(){
+  if(!$('#achou')||!painel)return;
+  const l=filtrados().slice(0,60);
+  $('#achou').innerHTML=l.map(p=>{
+    const resta=p.qtd-(sacola[p.id]||0);
+    return `<button type="button" class="peca-card" data-por="${esc(p.id)}" ${resta>0?'':'disabled'}>
+      <span class="inicial">${esc(p.nome.charAt(0).toUpperCase())}</span>${sacola[p.id]?`<em>${sacola[p.id]}</em>`:''}
+      <b>${esc(p.nome)}</b><small>Cód. ${esc(p.codigo||'—')} · ${resta>0?resta+' un':'esgotado'}</small><strong>${reais(p.venda)}</strong></button>`;
+  }).join('')||'<div class="vazio">Nenhum produto encontrado.</div>';
+}
 function porNaSacola(id,n){
   if(pedido)return $('#erro-venda').textContent='A última venda ainda não foi confirmada. Toque em "Finalizar" de novo.';
   const p=noPainel(id),q=(sacola[id]||0)+n,erro=$('#erro-venda');
   if(p&&q>p.qtd){erro.textContent=p.qtd?`Só tem ${p.qtd} de ${p.nome}.`:`${p.nome} está esgotado.`}
   else{erro.textContent='';if(q>0&&p)sacola[id]=q;else delete sacola[id]}
-  $('#bip').value='';$('#achou').innerHTML='';desenharPainel();$('#bip').focus();
+  $('#bip').value='';desenharPainel();$('#bip').focus({preventScroll:true});
 }
 function desenharPainel(){
   if(!$('#sacola')||!painel)return;
   $('#quem').textContent=painel.nome;
   const itens=Object.entries(sacola).map(([id,q])=>[noPainel(id),q]).filter(i=>i[0]);
   const total=itens.reduce((s,[p,q])=>s+p.venda*q,0);
-  $('#sacola').innerHTML=itens.length?`<div class="box">${itens.map(([p,q])=>`<div class="peca">
+  $('#sacola').innerHTML=itens.length?`<div>${itens.map(([p,q])=>`<div class="peca">
       <div><b>${esc(p.nome)}</b><small>Cód. ${esc(p.codigo||'')} · ${reais(p.venda)} cada</small></div>
       <button type="button" data-id="${esc(p.id)}" data-n="-1" aria-label="Tirar um">−</button><b>${q}</b>
       <button type="button" data-id="${esc(p.id)}" data-n="1" aria-label="Mais um">+</button></div>`).join('')}</div>`
-    :'<div class="vazio">Nenhum produto na venda.</div>';
+    :'<div class="vazio">Toque em um produto<br>ou passe o leitor.</div>';
   $('#pagto').hidden=!itens.length;$('#finalizar').textContent=`Finalizar venda · ${reais(total)}`;$('#finalizar').disabled=registrando;pagamentoPainel?.();
   const soma=painel.vendas.reduce((s,v)=>s+v.preco*v.qtd,0);
-  $('#hoje').innerHTML=painel.vendas.length?`<div class="box"><b>Total: ${reais(soma)}</b>${painel.vendas.map(v=>`<div class="info">${v.qtd} × ${esc(v.nome)} · ${reais(v.preco*v.qtd)}</div>`).join('')}</div>`
-    :'<div class="vazio">Nenhuma venda hoje.</div>';
+  const pecas=painel.vendas.reduce((s,v)=>s+v.qtd,0);
+  $('#total-dia').textContent=reais(soma);$('#qtd-dia').textContent=pecas===1?'1 peça vendida':pecas+' peças vendidas';
+  $('#hoje').innerHTML=painel.vendas.length?`<div class="box">${painel.vendas.map(v=>`<div class="par"><span>${v.qtd} × ${esc(v.nome)}${v.pag?`<small>${esc([v.pag,v.cliente].filter(Boolean).join(' · '))}</small>`:''}</span><b>${reais(v.preco*v.qtd)}</b></div>`).join('')}</div>`:'';
+  desenharGrade();
 }
 async function atualizarPainel(){
   if(registrando||!sessao())return;
