@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="Bella Glow">
+<meta name="theme-color" content="#ffdeeb">
+<title>Bella Glow</title>
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<style>
+/* Cores da marca Bella Glow */
+:root{--cor:#c2255c;--cor2:#f06595;--claro:#ffdeeb;--fundo:#fff0f6;--sup:#fff;--txt:#4a1230;--cinza:#80546a;--borda:#fcc2d7;--verde:#1f7a4d;--verm:#b3261e;--sombra:0 1px 2px #a61e4d0d,0 6px 20px #a61e4d14;--rosa:#ffdeeb;--heroi:#ffdeeb;--heroi-txt:#a61e4d}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:var(--fundo);color:var(--txt);-webkit-font-smoothing:antialiased}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1,h2,h3{letter-spacing:-.01em}
+h2{font-size:17px;margin:26px 0 12px}
+button{font:inherit;font-weight:600;border:1px solid var(--borda);background:var(--sup);color:var(--txt);border-radius:12px;padding:10px 14px;cursor:pointer;min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button.forte{background:var(--cor);border-color:var(--cor);color:#fff}
+button.perigo{color:var(--verm);border-color:#f3d3d0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--cor2);outline-offset:1px}
+input,select{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--borda);border-radius:12px;background:var(--sup);color:var(--txt);min-height:48px}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--cor);margin:0}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:12px}
+label input,label select{margin-top:5px;font-weight:400}
+label.marcar{display:flex;align-items:center;gap:10px;font-weight:400;min-height:32px;margin-bottom:6px}
+label.marcar input{margin:0}
+
+/* Login */
+#entrada{min-height:100dvh;display:grid;place-items:center;padding:24px 18px;background:linear-gradient(var(--rosa),var(--claro) 70%,var(--fundo))}
+.login{width:100%;max-width:400px;background:var(--sup);border-radius:24px;padding:30px 22px;box-shadow:var(--sombra)}
+.logo{display:block;width:min(230px,70%);aspect-ratio:1;border-radius:50%;margin:0 auto 18px}
+.login h1{text-align:center;font-size:24px;margin:0}
+.login p{text-align:center;color:var(--cinza);margin:6px 0 22px}
+.login .forte{width:100%;margin-top:10px;min-height:52px}
+.senha{position:relative}.senha input{padding-right:84px}
+.senha button{position:absolute;right:4px;bottom:4px;min-height:40px;border:0;background:transparent;color:var(--cor);font-size:14px}
+.link{border:0;background:none;color:var(--cor);width:100%;font-size:14px;margin-top:6px}
+#erro{color:var(--verm);font-size:14px;margin:4px 0;min-height:20px}
+
+/* Estrutura */
+#app{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:12px;max-width:980px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 4px}
+header div:nth-child(2){flex:1;min-width:0}
+header small{color:var(--cinza);display:block}
+header b{font-size:21px}
+header img{width:50px;height:50px;border-radius:50%}
+header button{width:46px;padding:0}
+main{max-width:980px;margin:auto;padding:12px 16px}
+nav{position:fixed;z-index:2;bottom:0;left:0;right:0;background:#fffffff2;backdrop-filter:blur(10px);border-top:1px solid var(--borda);display:flex;justify-content:center;align-items:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:150px;flex-direction:column;gap:2px;border:0;background:none;color:var(--cinza);font-size:12px;padding:6px 2px}
+nav button.ativo{color:var(--cor)}
+nav button.ativo svg{background:var(--claro);border-radius:20px;width:44px;height:28px;padding:3px 0}
+nav svg{width:28px;height:28px;padding:3px 0}
+nav .mais{flex:0 0 58px;height:58px;border-radius:50%;background:var(--cor);color:#fff;margin:-30px 6px 0;box-shadow:0 6px 18px #80590f55}
+nav .mais svg{width:28px;height:28px;padding:0}
+
+/* Conteúdo */
+.destaque{background:var(--preto);color:var(--ouro);border:1px solid var(--cor2);border-radius:22px;padding:22px;box-shadow:var(--sombra)}
+.destaque span{opacity:.9;font-size:14px}
+.destaque b{display:block;font-size:34px;line-height:1.2;margin:2px 0 14px}
+.destaque>div{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid #e8c56640;padding-top:12px}
+.destaque>div b{font-size:19px;margin:0}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+.card,.item,.box{background:var(--sup);border-radius:18px;box-shadow:var(--sombra)}
+.card{padding:14px}.card span{display:block;color:var(--cinza);font-size:13px}.card b{font-size:20px}
+.lista{display:grid;gap:12px}
+.item{padding:14px;display:grid;grid-template-columns:64px 1fr;gap:12px;align-content:start}
+.foto{width:64px;height:64px;border-radius:14px;object-fit:cover;background:var(--claro);color:var(--cor);display:grid;place-items:center;font-size:24px;font-weight:700}
+.item h3{margin:0;font-size:16px;overflow-wrap:anywhere}
+.info{color:var(--cinza);font-size:14px}
+.precos{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:8px;background:var(--fundo);border-radius:12px;padding:10px 12px}
+.precos span{display:block;font-size:12px;color:var(--cinza)}.precos b{font-size:14px;white-space:nowrap}
+.acoes{grid-column:1/-1;display:flex;gap:8px}.acoes button{flex:1;padding:8px}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:20px;padding:2px 10px;margin:6px 4px 0 0;background:#fdecea;color:var(--verm)}
+.lucro{color:var(--verde);font-weight:600}.neg{color:var(--verm);font-weight:600}
+.box{padding:18px;margin-bottom:12px}
+.lista .box{margin:0}
+.vazio{grid-column:1/-1;text-align:center;color:var(--cinza);padding:30px 14px}
+.filtros{display:grid;gap:10px;margin-bottom:12px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;min-width:0;scrollbar-width:none}
+.chips button{white-space:nowrap;min-height:38px;border-radius:20px;padding:6px 14px;font-size:14px;font-weight:500}
+.chips button.ativo{background:var(--txt);border-color:var(--txt);color:#fff}
+.filtros{grid-template-columns:minmax(0,1fr)}
+dialog{border:0;border-radius:22px;padding:22px;width:min(480px,94vw);max-height:90dvh;color:var(--txt)}
+dialog::backdrop{background:#2a1d1b66;backdrop-filter:blur(3px)}
+dialog h2{margin-top:0}
+.dupla{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.rodape{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.rodape button{flex:1}
+#aviso{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:110px;background:var(--txt);color:#fff;padding:11px 18px;border-radius:30px;font-size:14px;white-space:nowrap}
+@media(max-width:560px){dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:24px 24px 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom))}}
+@media(min-width:720px){.cards{grid-template-columns:repeat(4,1fr)}.lista{grid-template-columns:1fr 1fr}}
+.linha{border-top:1px solid var(--borda);padding:10px 0}
+fieldset{border:0;padding:0;margin:0;min-width:0}fieldset:disabled{opacity:.4}
+.achado{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+a{color:var(--cor);font-size:14px}
+.nota{width:100%;justify-content:flex-start;text-align:left;gap:14px;padding:14px;margin:12px 0;border-radius:18px;box-shadow:var(--sombra)}
+.nota .selo{width:46px;height:46px;border-radius:14px;background:var(--claro);color:var(--cor);display:grid;place-items:center;flex:none}
+.nota b,.nota small{display:block}.nota small{font-weight:400;color:var(--cinza)}.nota .seta{margin-left:auto;font-size:26px;color:var(--cor2)}
+.soltar{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;border:2px dashed var(--cor2);border-radius:20px;background:var(--claro);padding:30px 16px;cursor:pointer}
+.soltar svg{width:38px;height:38px;color:var(--cor)}.soltar span{font-weight:400;color:var(--cinza)}
+.soltar input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.soltar:focus-within,.soltar.sobre{border-style:solid;border-color:var(--cor)}
+#erro-nota{color:var(--verm);font-size:14px}
+.passos{color:var(--cinza);font-size:14px;padding-left:20px}.passos li{margin-bottom:4px}
+/* Modelo escolhido: Rosa boneca */
+.destaque{background:var(--heroi);color:var(--heroi-txt);border:1px solid var(--cor2)}
+.destaque>div{border-top-color:var(--cor2)}
+nav .mais{box-shadow:0 6px 18px #a61e4d40}
+header b{color:var(--cor)}
+:is(.card,.item,.box,.destaque,.nota){border-radius:24px}
+:is(button,input,select){border-radius:24px}
+nav button{border-radius:0}
+nav .mais{border-radius:50%}
+.legenda{display:flex;gap:16px;font-size:13px;margin-bottom:8px}.legenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.mes{display:grid;grid-template-columns:36px 1fr;gap:8px;align-items:center;padding:6px 0}.mes b{font-size:13px;text-transform:capitalize}.mes>div{display:grid;gap:2px}
+.linha-barra{display:grid;grid-template-columns:1fr 92px;gap:8px;align-items:center}
+.linha-barra small{text-align:right;font-size:12px;white-space:nowrap}
+.trilho{height:10px}.trilho i{display:block;height:100%;border-radius:0 4px 4px 0}
+.categoria{padding:5px 0}.categoria span{font-size:13px}
+#nuvem{font-size:12px;color:var(--cinza);display:block}
+/* No plano grátis do Netlify há um selo preso no canto de baixo: o menu fica acima dele. */
+@media(max-width:1200px){
+  body.selo nav{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+  body.selo #app{padding-bottom:calc(154px + env(safe-area-inset-bottom))}
+  body.selo #entrada{padding-bottom:90px}
+  body.selo #aviso{bottom:174px}
+}
+</style>
+</head>
+<body>
+<section id="entrada" hidden>
+  <div class="login">
+    <img class="logo" src="logo.jpg" alt="Bella Glow, joias e cosméticos">
+    <h1 id="titulo-login"></h1>
+    <p id="sub-login"></p>
+    <form id="form-login" method="post" action="#">
+      <label id="l-nome">Seu nome<input name="nome" autocomplete="name"></label>
+      <label>E-mail<input name="email" type="email" autocomplete="username" autocapitalize="off" required></label>
+      <label class="senha">Senha<input name="senha" type="password" required><button type="button" data-acao="olho">Mostrar</button></label>
+      <label id="l-repetir">Repita a senha<input name="repetir" type="password" autocomplete="new-password"></label>
+      <label class="marcar"><input type="checkbox" name="lembrar" checked> Lembrar meu e-mail</label>
+      <label class="marcar"><input type="checkbox" name="manter"> Continuar conectada neste aparelho</label>
+      <div id="erro" role="alert"></div>
+      <button class="forte" id="botao-login"></button>
+    </form>
+    <button class="link" id="esqueci" data-acao="esqueci">Esqueci minha senha</button>
+  </div>
+</section>
+
+<div id="app" hidden>
+  <header><img src="icone.png" alt=""><div><b>Bella Glow</b><small>Olá, <span id="quem"></span></small><small id="nuvem"></small></div>
+    <button data-acao="sair" aria-label="Sair" title="Sair" data-icone="sair"></button></header>
+  <main id="tela"></main>
+  <nav>
+    <button data-aba="inicio" data-icone="inicio">Início</button>
+    <button data-aba="produtos" data-icone="produtos">Produtos</button>
+    <button class="mais" data-acao="novo" data-icone="mais" aria-label="Cadastrar produto"></button>
+    <button data-aba="vendas" data-icone="vendas">Vendas</button>
+    <button data-aba="copia" data-icone="copia">Cópia</button>
+  </nav>
+</div>
+<dialog id="janela"></dialog>
+<div id="aviso" role="status" hidden></div>
+<script src="config.js"></script>
+<script>
+const CATEGORIAS=['Perfumes','Body splash','Cremes de pele','Shampoo e condicionador','Creme de cabelo','Maquiagem','Esmaltes','Joias','Acessórios de cabelo','Pentes e escovas','Outros'];
+const CHAVE='estoque-v1';
+// Dinheiro é guardado em centavos para as somas fecharem certo.
+let db=JSON.parse(localStorage.getItem(CHAVE)||'null')||{produtos:[],vendas:[]};
+let aba='inicio',busca='',filtro='';
+const $=s=>document.querySelector(s);
+const traco=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICONES={
+  inicio:traco('<path d="M3 11l9-8 9 8M5 10v10h14V10"/>'),
+  produtos:traco('<path d="M9 3h6v4H9zM8 7h8l2 4v10H6V11z"/>'),
+  mais:traco('<path d="M12 5v14M5 12h14"/>'),
+  vendas:traco('<path d="M6 8h12l1 13H5zM9 8a3 3 0 016 0"/>'),
+  copia:traco('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>'),
+  sair:traco('<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>')
+};
+function aviso(texto){const a=$('#aviso');a.textContent=texto;a.hidden=false;clearTimeout(aviso.t);aviso.t=setTimeout(()=>a.hidden=true,2500)}
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reais=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const centavos=v=>Math.round(Number(v)*100);
+const hoje=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const dataBR=d=>d.split('-').reverse().join('/');
+const diasAte=d=>Math.round((new Date(d)-new Date(hoje()))/864e5);
+const achar=id=>db.produtos.find(p=>p.id===id);
+
+function salvar(){
+  try{localStorage.setItem(CHAVE,JSON.stringify(db))}
+  catch{alert('Não coube no aparelho. Tente cadastrar sem foto e faça uma cópia de segurança.');db=JSON.parse(localStorage.getItem(CHAVE)||'{"produtos":[],"vendas":[]}')}
+  desenhar();
+  if(ONLINE){marcar({pendente:true});mudancas++;enviar()}
+}
+function alertas(p){
+  let s='';
+  if(p.qtd<=p.minimo)s+=`<span class="tag">${p.qtd?'Acabando':'Esgotado'}</span>`;
+  if(p.validade&&p.qtd){const d=diasAte(p.validade);if(d<=60)s+=`<span class="tag">${d<0?'Vencido':'Vence em '+d+' dias'}</span>`}
+  return s;
+}
+function item(p){
+  const lucro=p.venda-p.custo;
+  return `<div class="item">
+    ${p.foto?`<img class="foto" src="${esc(p.foto)}" alt="">`:`<div class="foto">${esc(p.nome.charAt(0).toUpperCase())}</div>`}
+    <div><h3>${esc(p.nome)}</h3>
+      <div class="info">${esc([p.categoria,p.detalhe].filter(Boolean).join(' · '))}</div>${alertas(p)}</div>
+    <div class="precos">
+      <div><span>Estoque</span><b>${p.qtd} un</b></div>
+      <div><span>Paguei</span><b>${reais(p.custo)}</b></div>
+      <div><span>Vendo</span><b>${reais(p.venda)}</b></div>
+      <div><span>Lucro</span><b class="${lucro<0?'neg':'lucro'}">${reais(lucro)}</b></div></div>
+    <div class="acoes">
+      <button class="forte" data-acao="vender" data-id="${p.id}">Vendi</button>
+      <button data-acao="comprar" data-id="${p.id}">Comprei</button>
+      <button data-acao="editar" data-id="${p.id}">Editar</button>
+    </div></div>`;
+}
+const cartaoNota=`<button class="nota" data-acao="nota"><span class="selo">${traco('<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/>')}</span>
+  <span><b>Importar nota fiscal</b><small>Cadastra vários produtos de uma vez</small></span><span class="seta">›</span></button>`;
+const card=(rotulo,valor)=>`<div class="card"><span>${rotulo}</span><b>${valor}</b></div>`;
+
+function listaProdutos(){
+  const l=db.produtos.filter(p=>(!filtro||p.categoria===filtro)&&(p.nome+' '+p.detalhe).toLowerCase().includes(busca.toLowerCase()))
+    .sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  return l.map(item).join('')||'<div class="vazio">Nenhum produto encontrado.</div>';
+}
+// Barras horizontais: cabem no celular e o valor fica escrito ao lado.
+const barra=(v,max,cor)=>`<div class="trilho"><i style="width:${max?Math.max(0,v)/max*100:0}%;background:${cor}"></i></div><small>${reais(v)}</small>`;
+function graficos(){
+  const agora=new Date(),meses=[...Array(6)].map((_,k)=>{
+    const d=new Date(agora.getFullYear(),agora.getMonth()-5+k,1),id=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    const v=db.vendas.filter(x=>x.data.startsWith(id));
+    return{nome:d.toLocaleDateString('pt-BR',{month:'short'}).replace('.',''),vendido:v.reduce((s,x)=>s+x.preco*x.qtd,0),lucro:v.reduce((s,x)=>s+(x.preco-x.custo)*x.qtd,0)};
+  });
+  const max=Math.max(...meses.map(m=>Math.max(m.vendido,m.lucro)));
+  const cats=Object.entries(db.produtos.reduce((o,p)=>(o[p.categoria]=(o[p.categoria]||0)+p.custo*p.qtd,o),{})).filter(c=>c[1]>0).sort((a,b)=>b[1]-a[1]);
+  return `<h2>Vendas e lucro</h2><div class="box">${max?`<div class="legenda"><span><i style="background:#f06595"></i>Vendido</span><span><i style="background:#96134a"></i>Lucro</span></div>
+      ${meses.map(m=>`<div class="mes" title="${m.nome}: vendido ${reais(m.vendido)}, lucro ${reais(m.lucro)}"><b>${m.nome}</b><div>
+        <div class="linha-barra">${barra(m.vendido,max,'#f06595')}</div><div class="linha-barra">${barra(m.lucro,max,'#96134a')}</div></div></div>`).join('')}`
+    :'<div class="vazio">O gráfico aparece depois da primeira venda.</div>'}</div>
+    ${cats.length?`<h2>Onde está o dinheiro</h2><div class="box">${cats.map(([c,v])=>`<div class="categoria"><span>${esc(c)}</span><div class="linha-barra">${barra(v,cats[0][1],'#c2255c')}</div></div>`).join('')}</div>`:''}`;
+}
+const telas={
+  inicio(){
+    const investido=db.produtos.reduce((s,p)=>s+p.custo*p.qtd,0),potencial=db.produtos.reduce((s,p)=>s+p.venda*p.qtd,0);
+    const mes=db.vendas.filter(v=>v.data.startsWith(hoje().slice(0,7)));
+    const avisos=db.produtos.filter(alertas);
+    return `<div class="destaque"><span>Investido no estoque</span><b>${reais(investido)}</b>
+      <div><div><span>Se vender tudo</span><b>${reais(potencial)}</b></div><div><span>Lucro previsto</span><b>${reais(potencial-investido)}</b></div></div></div>
+    <div class="cards">
+      ${card('Vendido este mês',reais(mes.reduce((s,v)=>s+v.preco*v.qtd,0)))}
+      ${card('Lucro este mês',reais(mes.reduce((s,v)=>s+(v.preco-v.custo)*v.qtd,0)))}
+      ${card('Peças no estoque',db.produtos.reduce((s,p)=>s+p.qtd,0))}
+      ${card('Pedem atenção',avisos.length)}
+    </div>
+    ${cartaoNota}
+    ${graficos()}
+    <h2>Precisa de atenção</h2>
+    <div class="lista">${avisos.map(item).join('')||`<div class="vazio">${db.produtos.length?'Tudo em ordem por aqui.':'Toque no botão + para cadastrar o primeiro produto.'}</div>`}</div>`;
+  },
+  produtos(){
+    return `<h2>Produtos</h2><div class="filtros"><input id="busca" type="search" placeholder="Procurar produto" aria-label="Procurar produto" value="${esc(busca)}">
+      <div class="chips">${['',...CATEGORIAS].map(c=>`<button class="${c===filtro?'ativo':''}" data-acao="categoria" data-id="${c}">${c||'Todas'}</button>`).join('')}</div></div>
+      ${cartaoNota}
+      <div class="lista" id="lista">${listaProdutos()}</div>`;
+  },
+  vendas(){
+    return `<h2>Vendas</h2><div class="lista">${[...db.vendas].reverse().map(v=>`<div class="box">
+      <b>${esc(v.nome)}</b><div class="info">${dataBR(v.data)} · ${v.qtd} × ${reais(v.preco)}</div>
+      <div>Total ${reais(v.preco*v.qtd)} · <span class="${v.preco<v.custo?'neg':'lucro'}">lucro ${reais((v.preco-v.custo)*v.qtd)}</span></div>
+      <p style="margin:8px 0 0"><button class="perigo" data-acao="estornar" data-id="${v.id}">Desfazer venda</button></p></div>`).join('')||'<div class="vazio">Nenhuma venda ainda.</div>'}</div>`;
+  },
+  copia(){
+    return `<div class="box"><h2 style="margin-top:0">Cópia de segurança</h2>
+      <p>${ONLINE?'Os dados são salvos na internet. Mesmo assim, baixe uma cópia de vez em quando.':'Por enquanto os dados ficam <b>só neste aparelho e neste navegador</b>. Baixe uma cópia de vez em quando.'}</p>
+      <div class="rodape"><button class="forte" data-acao="baixar">Baixar cópia</button><button data-acao="excel">Planilha (Excel)</button></div>
+      <label style="margin-top:16px">Restaurar uma cópia<input type="file" id="restaurar" accept=".json,application/json"></label></div>`;
+  }
+};
+function desenhar(){
+  $('#tela').innerHTML=telas[aba]();
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('ativo',b.dataset.aba===aba));
+}
+function abrir(titulo,campos,botao,enviar,extra=''){
+  const j=$('#janela');
+  j.innerHTML=`<form><h2>${titulo}</h2>${campos}<div class="rodape">${extra}<button type="button" data-acao="fechar">Cancelar</button><button class="forte">${botao}</button></div></form>`;
+  j.querySelector('form').onsubmit=async e=>{e.preventDefault();if(await enviar(new FormData(e.target))!==false){j.close();salvar()}};
+  j.showModal();
+}
+const campo=(rotulo,nome,valor='',extra='')=>`<label>${rotulo}<input name="${nome}" value="${esc(valor)}" ${extra}></label>`;
+const dinheiro=(rotulo,nome,c)=>campo(rotulo,nome,c==null?'':(c/100).toFixed(2),'type="number" min="0" step="0.01" inputmode="decimal" required');
+const inteiro=(rotulo,nome,v,min=0,extra='')=>campo(rotulo,nome,v,`type="number" min="${min}" step="1" inputmode="numeric" required ${extra}`);
+
+function reduzirFoto(arquivo){
+  return new Promise((ok,falha)=>{
+    const img=new Image(),url=URL.createObjectURL(arquivo);
+    img.onload=()=>{const e=Math.min(1,300/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      c.width=img.width*e;c.height=img.height*e;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',.7))};
+    img.onerror=falha;img.src=url;
+  });
+}
+function formProduto(p){
+  abrir(p?'Editar produto':'Novo produto',
+    campo('Nome','nome',p?.nome,'required')+
+    `<label>Categoria<select name="categoria">${CATEGORIAS.map(c=>`<option ${c===p?.categoria?'selected':''}>${c}</option>`).join('')}</select></label>`+
+    campo('Marca, cor, aroma ou tamanho','detalhe',p?.detalhe)+
+    `<div class="dupla">${dinheiro('Paguei (cada)','custo',p?.custo)}${dinheiro('Vendo por (cada)','venda',p?.venda)}</div>`+
+    `<div class="dupla">${inteiro('Quantidade','qtd',p?.qtd??1)}${inteiro('Avisar quando chegar em','minimo',p?.minimo??1)}</div>`+
+    campo('Validade (se tiver)','validade',p?.validade,'type="date"')+
+    campo('Código de barras (se tiver)','ean',p?.ean,'inputmode="numeric"')+
+    `<div class="achado"><span class="foto" id="previa">${p?.foto?`<img class="foto" src="${esc(p.foto)}" alt="">`:'📷'}</span>
+      <div><button type="button" data-acao="buscarfoto">Buscar foto</button><br><a id="google" href="#" target="_blank" rel="noopener">Procurar no Google</a></div></div>
+    <input type="hidden" name="fotoachada">`+
+    `<label>Ou tire / escolha uma foto<input type="file" name="foto" accept="image/*"></label>`,
+    'Salvar',
+    async f=>{
+      let foto=f.get('fotoachada')||p?.foto||'';
+      const arq=f.get('foto');
+      if(arq&&arq.size){try{foto=await reduzirFoto(arq)}catch{alert('Não consegui ler essa foto.');return false}}
+      const nome=f.get('nome').trim();if(!nome){alert('Escreva o nome do produto.');return false}
+      const dados={ean:f.get('ean').trim(),nome,categoria:f.get('categoria'),detalhe:f.get('detalhe').trim(),custo:centavos(f.get('custo')),venda:centavos(f.get('venda')),qtd:+f.get('qtd'),minimo:+f.get('minimo'),validade:f.get('validade'),foto};
+      aviso('Produto salvo');p?Object.assign(p,dados):db.produtos.push({id:crypto.randomUUID?.()||String(Date.now()+Math.random()),...dados});
+    },
+    p?`<button type="button" class="perigo" data-acao="excluir" data-id="${p.id}">Excluir</button>`:'');
+  const f=$('#janela form'),g=()=>$('#google').href=linkGoogle(f.elements.nome.value+' '+f.elements.detalhe.value);
+  f.oninput=g;g();
+}
+function baixar(nome,texto,tipo){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([texto],{type:tipo}));a.download=nome;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+const acoes={
+  fechar:()=>$('#janela').close(),
+  categoria(c){const x=$('.chips').scrollLeft;filtro=c;desenhar();$('.chips').scrollLeft=x},
+  olho(){const i=$('#form-login').elements.senha,ver=i.type==='password';i.type=ver?'text':'password';$('[data-acao=olho]').textContent=ver?'Ocultar':'Mostrar'},
+  esqueci(){if(confirm('Criar um novo acesso neste aparelho? Os produtos e as vendas continuam salvos.')){localStorage.removeItem(CONTA);sair()}},
+  sair:()=>sair(),
+  novo:()=>formProduto(),
+  nota:()=>importarNota(),
+  async buscarfoto(){
+    const f=$('#janela form'),ean=f.elements.ean.value.trim();
+    if(!eanValido(ean))return alert('Escreva o código de barras (os números embaixo das barras).');
+    const url=await buscarFoto(ean);
+    if(!f.isConnected)return;
+    if(!url)return alert('Não achei a foto desse código. Toque em "Procurar no Google" ou tire uma foto.');
+    f.elements.fotoachada.value=url;$('#previa').innerHTML=`<img class="foto" src="${esc(url)}" alt="">`;
+  },
+  editar:id=>formProduto(achar(id)),
+  excluir:id=>{if(confirm('Excluir este produto? As vendas antigas continuam no histórico.')){db.produtos=db.produtos.filter(p=>p.id!==id);$('#janela').close();salvar()}},
+  vender(id){
+    const p=achar(id);if(!p.qtd)return alert('Este produto está esgotado.');
+    abrir('Vendi: '+esc(p.nome),`<div class="dupla">${inteiro('Quantidade','qtd',1,1,`max="${p.qtd}"`)}${dinheiro('Preço de cada','preco',p.venda)}</div>`,'Registrar venda',f=>{
+      const qtd=+f.get('qtd');p.qtd-=qtd;
+      aviso('Venda registrada');db.vendas.push({id:String(Date.now()),produto:p.id,nome:p.nome,qtd,preco:centavos(f.get('preco')),custo:p.custo,data:hoje()});
+    });
+  },
+  comprar(id){
+    const p=achar(id);
+    abrir('Comprei: '+esc(p.nome),`<div class="dupla">${inteiro('Quantidade','qtd',1,1)}${dinheiro('Paguei em cada','custo',p.custo)}</div>`,'Somar no estoque',f=>{
+      const qtd=+f.get('qtd'),custo=centavos(f.get('custo'));
+      p.custo=Math.round((p.custo*p.qtd+custo*qtd)/(p.qtd+qtd));p.qtd+=qtd; // custo médio
+      aviso('Estoque atualizado');
+    });
+  },
+  estornar(id){
+    const v=db.vendas.find(x=>x.id===id);
+    if(!confirm('Desfazer a venda de '+v.nome+'?'))return;
+    const p=achar(v.produto);if(p)p.qtd+=v.qtd;
+    db.vendas=db.vendas.filter(x=>x!==v);salvar();
+  },
+  baixar:()=>baixar(`estoque-${hoje()}.json`,JSON.stringify(db),'application/json'),
+  excel(){
+    // Aspas e apóstrofo evitam que um nome vire fórmula na planilha.
+    const cel=t=>{let s=String(t??'');if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+    const num=c=>(c/100).toFixed(2).replace('.',',');
+    const linhas=[['Produto','Categoria','Detalhe','Quantidade','Compra','Venda','Investido','Se vender tudo','Validade'],
+      ...db.produtos.map(p=>[p.nome,p.categoria,p.detalhe,p.qtd,num(p.custo),num(p.venda),num(p.custo*p.qtd),num(p.venda*p.qtd),p.validade?dataBR(p.validade):''])];
+    baixar(`estoque-${hoje()}.csv`,'\ufeff'+linhas.map(l=>l.map(cel).join(';')).join('\n'),'text/csv');
+  }
+};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.aba){aba=b.dataset.aba;desenhar();scrollTo(0,0)}
+  else if(b.dataset.acao)acoes[b.dataset.acao](b.dataset.id);
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='busca')busca=e.target.value;
+  else return;
+  $('#lista').innerHTML=listaProdutos();
+});
+document.addEventListener('change',async e=>{
+  if(e.target.id!=='restaurar'||!e.target.files[0])return;
+  try{
+    const novo=JSON.parse(await e.target.files[0].text());
+    if(!Array.isArray(novo.produtos)||!Array.isArray(novo.vendas))throw 0;
+    if(confirm('Trocar os dados atuais pelos da cópia?')){db=novo;salvar();alert('Cópia restaurada.')}
+  }catch{alert('Esse arquivo não é uma cópia do estoque.')}
+});
+
+/* ---- Foto e nota fiscal ---- */
+const eanValido=e=>/^(\d{8}|\d{12,14})$/.test(e||'');
+const linkGoogle=n=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(n);
+// Base aberta e gratuita de cosméticos. Tem poucos produtos brasileiros: quando não acha, fica a busca no Google.
+async function buscarFoto(ean){
+  if(!eanValido(ean))return'';
+  try{
+    const r=await fetch(`https://world.openbeautyfacts.org/api/v2/product/${ean}.json?fields=image_front_url`,{signal:AbortSignal.timeout(8000)});
+    const url=(await r.json()).product?.image_front_url||'';
+    return url.startsWith('https://')?url:'';
+  }catch{return''}
+}
+function adivinharCategoria(n){
+  const regras=[[/body ?splash/,'Body splash'],[/perfume|col[oô]nia|parfum|\bedt\b|\bedp\b/,'Perfumes'],[/shampoo|\bsh\b|condicionador|\bcond\b/,'Shampoo e condicionador'],
+    [/cabelo|capilar|pentear|leave|m[aá]scara trat/,'Creme de cabelo'],[/esmalte/,'Esmaltes'],[/batom|r[ií]mel|base l[ií]q|blush|gloss|corretivo|delineador|sombra|p[oó] compacto|m[aá]scara/,'Maquiagem'],
+    [/brinco|colar|anel|pulseira|corrente|pingente|tornozeleira/,'Joias'],[/xuxa|xuxinha|el[aá]stico|tiara|presilha|piranha/,'Acessórios de cabelo'],[/pente|escova/,'Pentes e escovas'],
+    [/creme|hidratante|lo[cç][aã]o|s[eé]rum|protetor|sabonete/,'Cremes de pele']];
+  return regras.find(([r])=>r.test(n.toLowerCase()))?.[1]||'Outros';
+}
+function lerNota(texto){
+  const x=new DOMParser().parseFromString(texto,'application/xml');
+  const um=(el,t)=>el.getElementsByTagNameNS('*',t)[0];
+  const val=(el,t)=>um(el,t)?.textContent.trim()||'';
+  const inf=um(x,'infNFe');
+  if(x.getElementsByTagName('parsererror').length||!inf)throw 0;
+  const itens=[...inf.getElementsByTagNameNS('*','det')].map(det=>{
+    const p=um(det,'prod'),n=t=>Number(val(p,t))||0,imp=t=>Number(val(det,t))||0;
+    // Custo real da linha: produtos - desconto + frete, seguro, outras despesas e impostos somados por fora.
+    const total=n('vProd')-n('vDesc')+n('vFrete')+n('vSeg')+n('vOutro')+imp('vIPI')+imp('vICMSST')+imp('vFCPST');
+    const ean=[val(p,'cEAN'),val(p,'cEANTrib')].find(eanValido)||'';
+    return{nome:val(p,'xProd'),ean,qtd:Math.max(1,Math.round(n('qCom'))),unidade:val(p,'uCom'),total:Math.round(total*100),validade:val(p,'dVal')};
+  }).filter(i=>i.nome&&i.total>=0);
+  if(!itens.length)throw 0;
+  const emit=um(inf,'emit');
+  return{chave:inf.getAttribute('Id')||'',loja:emit?val(emit,'xNome'):'',itens};
+}
+const existente=(nome,ean)=>db.produtos.find(p=>ean&&p.ean===ean)||db.produtos.find(p=>p.nome.trim().toLowerCase()===nome.trim().toLowerCase());
+
+function importarNota(){
+  const j=$('#janela');
+  j.innerHTML=`<form><h2>Importar nota fiscal</h2>
+    <label class="soltar">${traco('<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>')}
+      <b>Toque para escolher a nota</b><span>arquivo XML</span>
+      <input type="file" accept=".xml,text/xml,application/xml"></label>
+    <div id="erro-nota" role="alert"></div>
+    <ol class="passos"><li>Peça o <b>XML</b> ao fornecedor (vem por e-mail).</li><li>Salve no celular e escolha aqui.</li><li>Confira os produtos e confirme.</li></ol>
+    <div class="rodape"><button type="button" data-acao="fechar">Cancelar</button></div></form>`;
+  const area=j.querySelector('.soltar'),entrada=area.querySelector('input');
+  const ler=async arquivo=>{
+    if(!arquivo)return;
+    let nota;
+    try{nota=lerNota(await arquivo.text())}
+    catch{j.querySelector('#erro-nota').textContent='Esse arquivo não é uma nota em XML. PDF e foto ainda não funcionam.';entrada.value='';return}
+    if(nota.chave&&(db.notas||[]).includes(nota.chave)&&!confirm('Essa nota já foi importada. Importar de novo vai somar tudo outra vez. Continuar?')){entrada.value='';return}
+    revisarNota(nota);
+  };
+  j.querySelector('form').onsubmit=e=>e.preventDefault();
+  j.querySelector('form').oninput=null;
+  entrada.onchange=()=>ler(entrada.files[0]);
+  area.ondragover=e=>{e.preventDefault();area.classList.add('sobre')};
+  area.ondragleave=()=>area.classList.remove('sobre');
+  area.ondrop=e=>{e.preventDefault();area.classList.remove('sobre');ler(e.dataTransfer.files[0])};
+  j.showModal();
+}
+function revisarNota(nota){
+  const itens=nota.itens.map(i=>({...i,antigo:existente(i.nome,i.ean),foto:''}));
+  const preco=(custo,extra)=>(Math.round(custo*(1+extra/100))/100).toFixed(2);
+  abrir('Conferir antes de salvar',
+    `<p class="info">${esc(nota.loja)} · ${itens.length} item(ns)</p>
+     ${campo('Vender com quantos % a mais que o custo?','margem',100,'type="number" min="0" step="1" inputmode="numeric" id="margem"')}
+     ${itens.map((i,k)=>{const custo=Math.round(i.total/i.qtd),a=i.antigo;return `<div class="linha" data-k="${k}">
+       <label class="marcar"><input type="checkbox" name="usar${k}" checked> <b>${esc(i.nome)}</b></label>
+       <fieldset>
+       <div class="achado"><span class="foto">${a?.foto?`<img class="foto" src="${esc(a.foto)}" alt="">`:'📷'}</span>
+         <div class="info">${a?'Já cadastrado: vai somar no estoque':'Produto novo'}<br><a href="${linkGoogle(i.nome)}" target="_blank" rel="noopener">Procurar foto no Google</a></div></div>
+       ${a?'':campo('Nome','nome'+k,i.nome,'required')+`<label>Categoria<select name="cat${k}">${CATEGORIAS.map(c=>`<option ${c===adivinharCategoria(i.nome)?'selected':''}>${c}</option>`).join('')}</select></label>`}
+       <div class="dupla">${inteiro(`Unidades (nota: ${esc(i.unidade||'un')})`,'qtd'+k,i.qtd,1,'class="qtd"')}${campo('Vender cada por','venda'+k,a?(a.venda/100).toFixed(2):preco(custo,100),`type="number" min="0" step="0.01" inputmode="decimal" required class="venda" ${a?'data-fixo="1"':''}`)}</div>
+       <div class="info">Custo de cada: <b class="custo">${reais(custo)}</b></div>
+       </fieldset></div>`}).join('')}`,
+    'Adicionar ao estoque',
+    f=>{
+      let total=0;
+      itens.forEach((i,k)=>{
+        if(!f.get('usar'+k))return;
+        const qtd=+f.get('qtd'+k),custo=Math.round(i.total/qtd),venda=centavos(f.get('venda'+k));
+        const nome=(i.antigo?i.antigo.nome:f.get('nome'+k)).trim()||i.nome;
+        const p=(i.antigo&&achar(i.antigo.id))||existente(nome,i.ean);
+        if(p){
+          p.custo=Math.round((p.custo*p.qtd+custo*qtd)/(p.qtd+qtd));p.qtd+=qtd;p.venda=venda;
+          p.ean=p.ean||i.ean;p.foto=p.foto||i.foto;p.validade=p.validade||i.validade;
+        }else db.produtos.push({id:crypto.randomUUID?.()||String(Date.now()+Math.random()),nome,categoria:f.get('cat'+k),detalhe:'',ean:i.ean,custo,venda,qtd,minimo:1,validade:i.validade,foto:i.foto});
+        total++;
+      });
+      if(!total){alert('Marque pelo menos um produto.');return false}
+      if(nota.chave)db.notas=[...new Set([...(db.notas||[]),nota.chave])];
+      aviso(total+' produto(s) adicionados');
+    });
+  const form=$('#janela form');
+  const recalcular=()=>form.querySelectorAll('.linha').forEach(l=>{
+    const custo=Math.round(itens[l.dataset.k].total/(+l.querySelector('.qtd').value||1)),v=l.querySelector('.venda');
+    l.querySelector('.custo').textContent=reais(custo);
+    if(!v.dataset.fixo)v.value=preco(custo,+form.elements.margem.value||0);
+  });
+  form.oninput=e=>{
+    if(e.target.classList.contains('venda'))e.target.dataset.fixo='1';
+    else if(e.target.name==='margem'||e.target.classList.contains('qtd'))recalcular();
+    else if(e.target.name.startsWith('usar'))e.target.closest('.linha').querySelector('fieldset').disabled=!e.target.checked;
+  };
+  // Procura as fotos uma por vez, sem travar a tela.
+  (async()=>{for(const[k,i]of itens.entries()){
+    if(!form.isConnected)return;
+    if(i.antigo?.foto)continue;
+    i.foto=await buscarFoto(i.ean);
+    if(i.foto&&form.isConnected)form.querySelector(`.linha[data-k="${k}"] span.foto`).innerHTML=`<img class="foto" src="${esc(i.foto)}" alt="">`;
+  }})();
+}
+
+/* ---- Banco de dados online (Supabase) ----
+   O aparelho guarda uma cópia e envia para a internet a cada mudança. A coluna "versao"
+   impede que um aparelho desatualizado apague, sem avisar, o que foi feito em outro. */
+const ONLINE=!!(window.BANCO?.url&&window.BANCO?.chave),NUVEM='estoque-nuvem',LOGADO='estoque-online';
+let mudancas=0,enviando=false;
+const estado=()=>JSON.parse(localStorage.getItem(NUVEM)||'{}');
+const marcar=x=>localStorage.setItem(NUVEM,JSON.stringify({...estado(),...x}));
+const sessao=()=>JSON.parse(localStorage.getItem(LOGADO)||sessionStorage.getItem(LOGADO)||'null');
+const status=t=>{$('#nuvem').textContent=t};
+const vazio=()=>({produtos:[],vendas:[]});
+const temDados=()=>db.produtos.length||db.vendas.length;
+
+async function autenticar(tipo,corpo){
+  const r=await fetch(`${BANCO.url}/auth/v1/token?grant_type=${tipo}`,{method:'POST',headers:{apikey:BANCO.chave,'Content-Type':'application/json'},body:JSON.stringify(corpo)});
+  if(!r.ok)throw Object.assign(new Error('login'),{status:r.status});
+  return r.json();
+}
+function guardarSessao(d,manter){
+  (manter?localStorage:sessionStorage).setItem(LOGADO,JSON.stringify({manter,token:d.access_token,renovar:d.refresh_token,expira:Date.now()+d.expires_in*1000,
+    id:d.user.id,nome:d.user.user_metadata?.nome||d.user.email.split('@')[0]}));
+}
+async function api(caminho,opcoes={}){
+  let s=sessao();if(!s)throw new Error('sair');
+  if(Date.now()>s.expira-60000){
+    try{guardarSessao(await autenticar('refresh_token',{refresh_token:s.renovar}),s.manter);s=sessao()}
+    catch(e){if(e.status>=400&&e.status<500){sair();throw new Error('sair')}throw e}
+  }
+  const r=await fetch(`${BANCO.url}/rest/v1/${caminho}`,{...opcoes,headers:{apikey:BANCO.chave,Authorization:'Bearer '+s.token,'Content-Type':'application/json',Prefer:'return=representation'}});
+  if(!r.ok)throw Object.assign(new Error('banco'),{status:r.status});
+  return r.json();
+}
+const buscarRemoto=async()=>(await api('estoque?select=dados,versao'))[0];
+function adotar(linha){
+  db=linha.dados;localStorage.setItem(CHAVE,JSON.stringify(db));
+  marcar({versao:linha.versao,pendente:false,dono:sessao().id});desenhar();
+}
+function conflito(linha){
+  if(confirm('O estoque foi alterado em outro aparelho.\n\nOK: usar o que está na internet (as últimas mudanças deste aparelho são descartadas).\nCancelar: manter o deste aparelho e substituir o da internet.'))adotar(linha);
+  else marcar({versao:linha.versao,pendente:true,dono:sessao().id});
+}
+async function enviar(){
+  if(enviando||!sessao())return;
+  enviando=true;
+  try{
+    while(estado().pendente){
+      const antes=mudancas,v=estado().versao||0,id=sessao().id;status('Salvando…');
+      const linhas=v
+        ?await api(`estoque?user_id=eq.${id}&versao=eq.${v}&select=versao`,{method:'PATCH',body:JSON.stringify({dados:db,versao:v+1,atualizado_em:new Date().toISOString()})})
+        :await api('estoque?select=versao',{method:'POST',body:JSON.stringify({user_id:id,dados:db,versao:1})});
+      if(linhas.length)marcar({versao:linhas[0].versao,dono:id,pendente:mudancas!==antes});
+      else{const r=await buscarRemoto();if(r)conflito(r);else marcar({versao:0})}
+    }
+    status('Salvo na internet ✓');
+  }catch(e){if(e.message!=='sair')status('Ainda não foi para a internet. Tento de novo.')}
+  finally{enviando=false}
+}
+async function puxar(){
+  if(enviando||!sessao()||$('#janela').open)return;
+  try{
+    const linha=await buscarRemoto(),e=estado(),id=sessao().id;
+    if($('#janela').open)return;
+    if(e.dono&&e.dono!==id){db=vazio();localStorage.setItem(CHAVE,JSON.stringify(db));localStorage.removeItem(NUVEM)}
+    const meu=estado();
+    if(!linha){marcar({versao:0,dono:id,pendente:!!temDados()});desenhar()}
+    else if(meu.pendente&&linha.versao===meu.versao){}
+    else if(meu.pendente||(!meu.dono&&temDados()))conflito(linha);
+    else adotar(linha);
+    if(estado().pendente)await enviar();else status('Salvo na internet ✓');
+  }catch(e){if(e.message!=='sair')status('Sem conexão. Mostrando a cópia deste aparelho.')}
+}
+if(ONLINE){
+  addEventListener('online',puxar);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)puxar()});
+  setInterval(()=>{if(!document.hidden&&estado().pendente)enviar()},30000);
+}
+
+/* ---- Login deste aparelho ----
+   Bloqueia a tela, mas não protege os dados de quem sabe mexer no navegador.
+   A proteção de verdade vem com o login online. A senha nunca é guardada:
+   fica só um código derivado dela. Quem "salva a senha" é o celular/navegador. */
+const CONTA='estoque-conta',SESSAO='estoque-sessao',EMAIL='estoque-email';
+const conta=()=>JSON.parse(localStorage.getItem(CONTA)||'null');
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function codigo(senha,sal){
+  const chave=await crypto.subtle.importKey('raw',new TextEncoder().encode(senha),'PBKDF2',false,['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(sal),iterations:200000},chave,256));
+}
+function mostrarLogin(){
+  const c=conta(),f=$('#form-login');
+  f.reset();f.elements.senha.type='password';$('[data-acao=olho]').textContent='Mostrar';$('#erro').textContent='';
+  $('#titulo-login').textContent=c?'Bem-vinda de volta':'Criar seu acesso';
+  $('#sub-login').textContent=c?'Entre para ver seu estoque':'É só na primeira vez';
+  $('#botao-login').textContent=c?'Entrar':'Criar e entrar';
+  $('#l-nome').hidden=$('#l-repetir').hidden=!!c;$('#esqueci').hidden=!c;
+  f.elements.nome.required=f.elements.repetir.required=!c;
+  f.elements.senha.autocomplete=c?'current-password':'new-password';
+  if(c)f.elements.senha.removeAttribute('minlength');else f.elements.senha.minLength=6;
+  f.elements.email.value=localStorage.getItem(EMAIL)||'';
+  if(ONLINE){
+    $('#titulo-login').textContent='Entrar';$('#sub-login').textContent='Use o e-mail e a senha da loja';$('#botao-login').textContent='Entrar';
+    $('#l-nome').hidden=$('#l-repetir').hidden=$('#esqueci').hidden=true;
+    f.elements.nome.required=f.elements.repetir.required=false;
+    f.elements.senha.autocomplete='current-password';f.elements.senha.removeAttribute('minlength');
+  }
+  $('#entrada').hidden=false;$('#app').hidden=true;
+}
+function entrar(){
+  $('#quem').textContent=ONLINE?sessao().nome:conta().nome;$('#entrada').hidden=true;$('#app').hidden=false;aba='inicio';desenhar();scrollTo(0,0);
+  if(ONLINE)puxar();
+}
+function sair(){localStorage.removeItem(LOGADO);sessionStorage.removeItem(LOGADO);localStorage.removeItem(SESSAO);sessionStorage.removeItem(SESSAO);$('#janela').close();mostrarLogin()}
+$('#form-login').onsubmit=async e=>{
+  e.preventDefault();
+  const f=e.target.elements,email=f.email.value.trim().toLowerCase(),senha=f.senha.value,erro=t=>$('#erro').textContent=t;
+  let c=conta();erro('');
+  if(ONLINE){
+    try{guardarSessao(await autenticar('password',{email,password:senha}),f.manter.checked)}
+    catch(x){return erro(x.status?'E-mail ou senha incorretos.':'Sem conexão com a internet.')}
+    f.lembrar.checked?localStorage.setItem(EMAIL,email):localStorage.removeItem(EMAIL);
+    if(window.PasswordCredential)navigator.credentials.store(new PasswordCredential({id:email,password:senha})).catch(()=>{});
+    history.replaceState(null,'',location.pathname);entrar();e.target.reset();return;
+  }
+  if(!crypto.subtle)return erro('Abra o site por um endereço seguro (https).');
+  if(c){
+    if(email!==c.email||await codigo(senha,c.sal)!==c.hash)return erro('E-mail ou senha incorretos.');
+  }else{
+    const nome=f.nome.value.trim();
+    if(!nome)return erro('Escreva seu nome.');
+    if(senha!==f.repetir.value)return erro('As senhas não são iguais.');
+    const sal=hex(crypto.getRandomValues(new Uint8Array(16)));
+    c={nome,email,sal,hash:await codigo(senha,sal)};localStorage.setItem(CONTA,JSON.stringify(c));
+  }
+  f.lembrar.checked?localStorage.setItem(EMAIL,email):localStorage.removeItem(EMAIL);
+  (f.manter.checked?localStorage:sessionStorage).setItem(SESSAO,c.hash);
+  // Oferece salvar a senha nos navegadores que permitem pedir isso.
+  if(window.PasswordCredential)navigator.credentials.store(new PasswordCredential({id:email,password:senha,name:c.nome})).catch(()=>{});
+  history.replaceState(null,'',location.pathname);
+  entrar();e.target.reset();
+};
+document.body.classList.toggle('selo',location.hostname.endsWith('.netlify.app'));
+document.querySelectorAll('[data-icone]').forEach(b=>b.insertAdjacentHTML('afterbegin',ICONES[b.dataset.icone]));
+const c=conta();
+(ONLINE?sessao():c&&(localStorage.getItem(SESSAO)===c.hash||sessionStorage.getItem(SESSAO)===c.hash))?entrar():mostrarLogin();
+</script>
+</body>
+</html>
