@@ -142,6 +142,8 @@ nav .mais{border-radius:50%}
 #repetido[hidden]{display:none}
 details{margin:6px 0 10px}summary{cursor:pointer;font-weight:600;color:var(--cor);padding:10px 0}
 .outro{width:100%;margin-top:8px}
+#pesquisar{display:flex;justify-content:center;align-items:center;min-height:46px;margin:0 0 12px;border:1px solid var(--borda);border-radius:12px;color:var(--cor);font-weight:600;text-decoration:none}
+#pesquisar[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -368,7 +370,7 @@ function formProduto(p,categoriaInicial){
   let outro=false;
   abrir(p?'Editar produto':'Novo produto',
     (p?'':`<label class="ler">📷 Ler código de barras<input type="file" id="lercodigo" accept="image/*" capture="environment"></label>`)+
-    `<p id="lido" class="info" role="status"></p>`+
+    `<p id="lido" class="info" role="status"></p><a id="pesquisar" class="linha-produto" target="_blank" rel="noopener" hidden>🔎 Procurar esse código na internet</a>`+
     campo('Nome','nome',p?.nome,'required list="nomes" autocomplete="off"')+
     `<datalist id="nomes">${db.produtos.map(x=>`<option value="${esc(x.nome)}">`).join('')}</datalist>
     <button type="button" id="repetido" class="linha-produto" hidden></button>`+
@@ -410,6 +412,9 @@ function formProduto(p,categoriaInicial){
   const atualizar=()=>{
     const nome=e.nome.value.trim();
     $('#google').href=linkGoogle(nome+' '+e.detalhe.value);
+    const ean=e.ean.value.trim(),busca=$('#pesquisar');
+    busca.hidden=!(eanValido(ean)&&!nome);
+    if(!busca.hidden)busca.href='https://www.google.com/search?q='+ean;
     if(!escolheuCategoria&&nome){const c=adivinharCategoria(nome);e.categoria.value=c==='Outros'&&categoriaInicial?categoriaInicial:c}
     const ja=!p&&db.produtos.find(x=>x.nome.trim().toLowerCase()===nome.toLowerCase()),r=$('#repetido');
     r.hidden=!ja;
