@@ -112,6 +112,9 @@ nav .mais{box-shadow:0 6px 18px #a61e4d40}
 header b{color:var(--cor)}
 :is(.card,.item,.box,.destaque,.nota){border-radius:24px}
 :is(button,input,select){border-radius:24px}
+textarea{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--borda);border-radius:18px;background:var(--sup);color:var(--txt);resize:vertical}
+#vista{display:block;width:100%;max-height:45vh;object-fit:contain;border-radius:14px;margin-bottom:10px}
+#vista[hidden]{display:none}
 nav button{border-radius:0}
 nav .mais{border-radius:50%}
 .legenda{display:flex;gap:16px;font-size:13px;margin-bottom:8px}.legenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
@@ -278,6 +281,7 @@ const telas={
     const soma=l=>l.reduce((s,v)=>s+v.preco*v.qtd,0);
     const avisos=db.produtos.filter(alertas);
     return `<button class="forte grande" data-acao="escolher">${ICONES.vendas} Vender</button>
+      <button class="linha-produto" data-acao="codigos">📷 Venda por código ou foto</button>
     <div class="cards">${card('Vendido hoje',reais(soma(mes.filter(v=>v.data===hoje()))))}${card('Vendido este mês',reais(soma(mes)))}</div>
     <h2>Precisa de atenção</h2>
     ${avisos.length?`<div class="box">${avisos.slice(0,5).map(p=>`<button class="linha-produto" data-acao="editar" data-id="${p.id}"><b>${esc(p.nome)}</b><span>${alertas(p)}</span></button>`).join('')}
@@ -455,11 +459,110 @@ function formProduto(p,categoriaInicial){
   };
   atualizar();
 }
+// Leitor de números escritos na foto. Só é baixado quando mandam uma foto.
+let ocr;
+function carregarOCR(){
+  return ocr||=new Promise((ok,falha)=>{
+    const t=document.createElement('script');
+    t.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    t.integrity='sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F';t.crossOrigin='anonymous';
+    t.onload=ok;t.onerror=falha;document.head.append(t);
+  }).then(async()=>{
+    const w=await Tesseract.createWorker('eng');
+    await w.setParameters({tessedit_char_whitelist:'0123456789xX '});
+    return w;
+  }).catch(e=>{ocr=null;throw e});
+}
+// "1001 1005x3 1005" vira {1001:1, 1005:4}.
+function contarCodigos(texto){
+  const t={};
+  for(const[,codigo,q]of texto.matchAll(/(\d+)(?:\s*[x×*]\s*(\d+))?/gi))t[codigo]=(t[codigo]||0)+(+q||1);
+  return t;
+}
+const porCodigo=n=>db.produtos.find(p=>p.codigo===n||p.ean===n);
+async function lerCodigosDaFoto(arquivo){
+  // Primeiro tenta código de barras; sem barras, lê os números escritos.
+  try{
+    const barras=(await (await carregarLeitor()).detect(arquivo)).map(a=>a.rawValue).filter(porCodigo);
+    if(barras.length)return{achados:barras,fora:[]};
+  }catch{}
+  const w=await carregarOCR();
+  const foto=await createImageBitmap(arquivo),e=Math.min(1,1800/Math.max(foto.width,foto.height)),c=document.createElement('canvas');
+  c.width=foto.width*e;c.height=foto.height*e;c.getContext('2d').drawImage(foto,0,0,c.width,c.height);
+  const{data}=await w.recognize(c);
+  const achados=[],fora=[];
+  for(const[n,q]of Object.entries(contarCodigos(data.text))){
+    if(porCodigo(n))achados.push(q>1?n+'x'+q:n);else if(n.length>2)fora.push(n);
+  }
+  return{achados,fora};
+}
+function vendaPorCodigo(){
+  const j=$('#janela'),precos={},quantas={};
+  j.innerHTML=`<form><h2>Venda por código</h2>
+    <label class="ler">📷 Mandar foto dos códigos<input type="file" id="fotocodigos" accept="image/*"></label>
+    <p id="status-foto" class="info" role="status"></p><img id="vista" alt="Foto enviada" hidden>
+    <label>Códigos vendidos<textarea id="codigos" rows="3" inputmode="text" placeholder="Ex.: 1001 1005 1005 ou 1001x3"></textarea></label>
+    <div id="vendidos"></div>
+    <div class="rodape"><button type="button" data-acao="fechar">Cancelar</button><button class="forte" id="baixa">Tirar do estoque</button></div></form>`;
+  const form=j.querySelector('form'),caixa=$('#codigos'),lista=$('#vendidos'),info=$('#status-foto');
+  form.oninput=null;
+  let itens=[];
+  const somar=()=>{
+    const n=itens.reduce((s,i)=>s+i.qtd,0),total=itens.reduce((s,i)=>s+i.qtd*centavos(i.preco),0);
+    $('#baixa').textContent=n?`Tirar ${n} do estoque · ${reais(total)}`:'Tirar do estoque';
+    $('#baixa').disabled=!n;
+  };
+  const listar=()=>{
+    const fora=[],soma=new Map();
+    for(const[n,q]of Object.entries(contarCodigos(caixa.value))){
+      const p=porCodigo(n);
+      if(p)soma.set(p,(soma.get(p)||0)+q);else fora.push(n);
+    }
+    itens=[...soma].map(([p,pedido])=>({p,pedido,qtd:Math.min(quantas[p.id]??pedido,p.qtd),preco:precos[p.id]??(p.venda/100).toFixed(2)}));
+    lista.innerHTML=(fora.length?`<p class="neg" role="alert">Não existe produto com o código: ${esc(fora.join(', '))}</p>`:'')+
+      itens.map((i,k)=>`<div class="linha" data-k="${k}"><b>${esc(i.p.codigo)} · ${esc(i.p.nome)}</b>
+        <div class="info">${i.p.qtd} no estoque</div>
+        ${i.pedido>i.p.qtd?`<p class="neg">Pediram ${i.pedido}, mas só tem ${i.p.qtd}.</p>`:''}
+        <div class="dupla">${campo('Quantidade','q'+k,i.qtd,`type="number" class="q" min="0" max="${i.p.qtd}" step="1" inputmode="numeric" required`)}
+        ${campo('Preço de cada','v'+k,i.preco,'type="number" class="v" min="0" step="0.01" inputmode="decimal" required')}</div></div>`).join('');
+    somar();
+  };
+  caixa.oninput=()=>{for(const k in quantas)delete quantas[k];listar()};
+  lista.oninput=ev=>{
+    const i=itens[ev.target.closest('.linha').dataset.k];
+    if(ev.target.classList.contains('q'))i.qtd=quantas[i.p.id]=Math.max(0,Math.min(Math.floor(+ev.target.value)||0,i.p.qtd));
+    else i.preco=precos[i.p.id]=ev.target.value;
+    somar();
+  };
+  $('#fotocodigos').onchange=async ev=>{
+    const a=ev.target.files[0];ev.target.value='';if(!a)return;
+    const vista=$('#vista');URL.revokeObjectURL(vista.src);vista.src=URL.createObjectURL(a);vista.hidden=false;
+    info.textContent='Lendo a foto… (na primeira vez demora um pouco)';
+    try{
+      const{achados,fora}=await lerCodigosDaFoto(a);
+      if(!form.isConnected)return;
+      if(achados.length){caixa.value=(caixa.value+' '+achados.join(' ')).trim();caixa.oninput()}
+      info.textContent=(achados.length?'Confira com a foto antes de tirar do estoque: a leitura pode errar.':'Não achei nenhum código seu na foto. Olhe a foto e escreva os números abaixo.')+
+        (fora.length?` Também li ${fora.join(', ')}, que não é código de produto.`:'');
+    }catch{info.textContent='Não consegui ler a foto. Olhe a foto e escreva os números abaixo.'}
+  };
+  form.onsubmit=ev=>{
+    ev.preventDefault();
+    const vender=itens.filter(i=>i.qtd>0);if(!vender.length)return;
+    vender.forEach((i,k)=>{
+      const p=achar(i.p.id);p.qtd-=i.qtd;
+      db.vendas.push({id:Date.now()+'-'+k,produto:p.id,nome:p.nome,qtd:i.qtd,preco:centavos(i.preco),custo:p.custo,data:hoje()});
+    });
+    j.close();salvar();aviso('Venda registrada');
+  };
+  listar();j.showModal();
+}
 function baixar(nome,texto,tipo){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([texto],{type:tipo}));a.download=nome;a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 const acoes={
+  codigos:()=>vendaPorCodigo(),
   fechar:()=>$('#janela').close(),
   categoria(c){const x=$('.chips').scrollLeft;filtro=c;desenhar();$('.chips').scrollLeft=x},
   olho(){const i=$('#form-login').elements.senha,ver=i.type==='password';i.type=ver?'text':'password';$('[data-acao=olho]').textContent=ver?'Ocultar':'Mostrar'},
@@ -470,6 +573,7 @@ const acoes={
   escolher(){
     const j=$('#janela');
     j.innerHTML=`<h2>O que vendeu?</h2><input type="search" id="qual" placeholder="Nome ou código" aria-label="Nome ou código">
+      <button type="button" class="linha-produto" data-acao="codigos">📷 Vários códigos ou foto</button>
       <div id="opcoes"></div><div class="rodape"><button type="button" data-acao="fechar">Cancelar</button></div>`;
     const listar=()=>{
       const t=$('#qual').value.toLowerCase();
