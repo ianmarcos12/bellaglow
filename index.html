@@ -128,6 +128,12 @@ nav .mais{border-radius:50%}
   body.selo #entrada{padding-bottom:90px}
   body.selo #aviso{bottom:174px}
 }
+.grande{width:100%;min-height:64px;font-size:19px;gap:10px;border-radius:24px}
+.grande svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}
+.linha-produto{width:100%;justify-content:space-between;text-align:left;gap:10px;margin-top:8px}
+.linha-produto:first-child{margin-top:0}
+.linha-produto span{min-width:0}.linha-produto small{display:block;font-weight:400;color:var(--cinza)}
+#janela>h2{margin-top:0}#janela>input{width:100%;margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -246,21 +252,26 @@ function graficos(){
 }
 const telas={
   inicio(){
+    // Sem nada cadastrado, mostra só por onde começar, em vez de uma tela cheia de zeros.
+    if(!db.produtos.length&&!db.vendas.length)return `<div class="box"><h2 style="margin-top:0">Vamos começar</h2>
+      <p>Cadastre o primeiro produto para poder vender.</p>
+      <button class="forte grande" data-acao="novo">Cadastrar produto</button></div>${cartaoNota}`;
     const investido=db.produtos.reduce((s,p)=>s+p.custo*p.qtd,0),potencial=db.produtos.reduce((s,p)=>s+p.venda*p.qtd,0);
     const mes=db.vendas.filter(v=>v.data.startsWith(hoje().slice(0,7)));
+    const soma=l=>l.reduce((s,v)=>s+v.preco*v.qtd,0);
     const avisos=db.produtos.filter(alertas);
-    return `<div class="destaque"><span>Investido no estoque</span><b>${reais(investido)}</b>
-      <div><div><span>Se vender tudo</span><b>${reais(potencial)}</b></div><div><span>Lucro previsto</span><b>${reais(potencial-investido)}</b></div></div></div>
-    <div class="cards">
-      ${card('Vendido este mês',reais(mes.reduce((s,v)=>s+v.preco*v.qtd,0)))}
-      ${card('Lucro este mês',reais(mes.reduce((s,v)=>s+(v.preco-v.custo)*v.qtd,0)))}
-      ${card('Peças no estoque',db.produtos.reduce((s,p)=>s+p.qtd,0))}
-      ${card('Pedem atenção',avisos.length)}
-    </div>
-    ${cartaoNota}
-    ${graficos()}
+    return `<button class="forte grande" data-acao="escolher">${ICONES.vendas} Vender</button>
+    <div class="cards">${card('Vendido hoje',reais(soma(mes.filter(v=>v.data===hoje()))))}${card('Vendido este mês',reais(soma(mes)))}</div>
     <h2>Precisa de atenção</h2>
-    <div class="lista">${avisos.map(item).join('')||`<div class="vazio">${db.produtos.length?'Tudo em ordem por aqui.':'Toque no botão + para cadastrar o primeiro produto.'}</div>`}</div>`;
+    ${avisos.length?`<div class="box">${avisos.slice(0,5).map(p=>`<button class="linha-produto" data-acao="editar" data-id="${p.id}"><b>${esc(p.nome)}</b><span>${alertas(p)}</span></button>`).join('')}
+      ${avisos.length>5?`<button class="linha-produto" data-aba="produtos">Mais ${avisos.length-5}: ver em Produtos</button>`:''}</div>`
+    :'<div class="vazio">Tudo em ordem por aqui.</div>'}
+    <h2>Seu estoque</h2>
+    <div class="destaque"><span>Investido no estoque</span><b>${reais(investido)}</b>
+      <div><div><span>Se vender tudo</span><b>${reais(potencial)}</b></div><div><span>Lucro previsto</span><b>${reais(potencial-investido)}</b></div></div></div>
+    <div class="cards">${card('Lucro este mês',reais(mes.reduce((s,v)=>s+(v.preco-v.custo)*v.qtd,0)))}${card('Peças no estoque',db.produtos.reduce((s,p)=>s+p.qtd,0))}</div>
+    ${graficos()}
+    ${cartaoNota}`;
   },
   produtos(){
     return `<h2>Produtos</h2><div class="filtros"><input id="busca" type="search" placeholder="Procurar produto" aria-label="Procurar produto" value="${esc(busca)}">
@@ -341,6 +352,19 @@ const acoes={
   sair:()=>sair(),
   novo:()=>formProduto(),
   nota:()=>importarNota(),
+  escolher(){
+    const j=$('#janela');
+    j.innerHTML=`<h2>O que vendeu?</h2><input type="search" id="qual" placeholder="Procurar produto" aria-label="Procurar produto">
+      <div id="opcoes"></div><div class="rodape"><button type="button" data-acao="fechar">Cancelar</button></div>`;
+    const listar=()=>{
+      const t=$('#qual').value.toLowerCase();
+      const l=db.produtos.filter(p=>p.qtd>0&&(p.nome+' '+p.detalhe).toLowerCase().includes(t)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+      $('#opcoes').innerHTML=l.map(p=>`<button type="button" class="linha-produto" data-acao="vender" data-id="${p.id}">
+        <span><b>${esc(p.nome)}</b><small>${esc([p.detalhe,p.qtd+' un'].filter(Boolean).join(' · '))}</small></span><b>${reais(p.venda)}</b></button>`).join('')
+        ||'<div class="vazio">Nenhum produto com estoque.</div>';
+    };
+    $('#qual').oninput=listar;listar();j.showModal();
+  },
   async buscarfoto(){
     const f=$('#janela form'),ean=f.elements.ean.value.trim();
     if(!eanValido(ean))return alert('Escreva o código de barras (os números embaixo das barras).');
