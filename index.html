@@ -329,6 +329,7 @@ function salvar(){
 }
 function alertas(p){
   let s='';
+  if(p.semCusto&&!p.custo)s+='<span class="tag">Falta o custo</span>';
   if(p.qtd<=p.minimo)s+=`<span class="tag">${p.qtd?'Acabando':'Esgotado'}</span>`;
   if(p.validade&&p.qtd){const d=diasAte(p.validade);if(d<=60)s+=`<span class="tag">${d<0?'Vencido':'Vence em '+d+' dias'}</span>`}
   return s;
@@ -1183,6 +1184,7 @@ function entrarVendedora(){
     <div id="cats" aria-label="Categorias"></div>
     <section class="vitrine">
       <form id="bipar"><input id="bip" placeholder="🔎  Passe o leitor ou digite código ou nome" aria-label="Código ou nome" autocomplete="off" enterkeyhint="done"></form>
+      <button type="button" id="novo-vend" class="linha-produto" hidden>➕ Cadastrar produto</button>
       <div id="achou" class="grade"></div>
     </section>
     <aside class="caixa">
@@ -1202,6 +1204,7 @@ function entrarVendedora(){
     $('#erro-venda').textContent=s.length?'Toque no produto certo.':`Não achei "${v}".`;
     bip.select();
   };
+  $('#novo-vend').onclick=cadastrarVendedora;
   $('#cats').onclick=e=>{const b=e.target.closest('button');if(b){catPainel=b.dataset.cat;desenharGrade()}};
   $('#pagto').addEventListener('input',()=>$('#erro-venda').textContent='');
   $('#achou').onclick=e=>{const b=e.target.closest('[data-por]');if(b)porNaSacola(b.dataset.por,1)};
@@ -1240,7 +1243,7 @@ function porNaSacola(id,n){
 }
 function desenharPainel(){
   if(!$('#sacola')||!painel)return;
-  $('#quem').textContent=painel.nome;
+  $('#quem').textContent=painel.nome;$('#novo-vend').hidden=!painel.cadastra;
   const itens=Object.entries(sacola).map(([id,q])=>[noPainel(id),q]).filter(i=>i[0]);
   const total=itens.reduce((s,[p,q])=>s+p.venda*q,0);
   $('#sacola').innerHTML=itens.length?`<div>${itens.map(([p,q])=>`<div class="peca">
@@ -1255,6 +1258,36 @@ function desenharPainel(){
   $('#resumo-dia').innerHTML=botaoResumo(painel.vendas,hoje());
   $('#hoje').innerHTML=painel.vendas.length?`<div class="box">${painel.vendas.map(v=>`<div class="par"><span>${v.qtd} × ${esc(v.nome)}${v.pag?`<small>${esc([rotuloPag([v]),v.cliente].filter(Boolean).join(' · '))}</small>`:''}</span><b>${reais(v.preco*v.qtd)}</b></div>`).join('')}</div>`:'';
   desenharGrade();
+}
+// A vendedora cadastra sem custo: quem completa o custo é a dona.
+function cadastrarVendedora(){
+  const j=$('#janela'),id=crypto.randomUUID();
+  j.innerHTML=`<form><h2>Novo produto</h2>
+    ${campo('Nome','nome','','required maxlength="120" autocomplete="off"')}
+    <label>Categoria<select name="categoria">${CATEGORIAS.map(c=>`<option>${c}</option>`).join('')}</select></label>
+    <div class="dupla">${dinheiro('Vende por (cada)','venda')}${inteiro('Quantidade','qtd',1)}</div>
+    ${campo('Código de barras (se tiver)','ean','','inputmode="numeric" maxlength="14"')}
+    <label>Foto (se quiser)<input type="file" name="foto" accept="image/*"></label>
+    <p class="neg" role="alert" id="erro-cad"></p>
+    <div class="rodape"><button type="button" data-acao="fechar">Cancelar</button><button class="forte">Salvar</button></div></form>`;
+  const f=j.querySelector('form');let ocupado=false,escolheu=false;
+  f.elements.categoria.onchange=()=>escolheu=true;
+  f.elements.nome.oninput=()=>{if(!escolheu)f.elements.categoria.value=adivinharCategoria(f.elements.nome.value)};
+  f.onsubmit=async e=>{
+    e.preventDefault();if(ocupado)return;
+    const d=new FormData(f),erro=t=>$('#erro-cad').textContent=t,nome=nomeLimpo(d.get('nome')),venda=centavos(d.get('venda'));
+    if(!nome)return erro('Escreva o nome do produto.');
+    if(!(venda>0))return erro('Escreva o preço.');
+    ocupado=true;erro('');
+    try{
+      const arq=d.get('foto');let foto='';
+      if(arq?.size)try{foto=await reduzirFoto(arq)}catch{return erro('Não consegui ler essa foto.')}
+      painel=await api('rpc/cadastrar_produto',{method:'POST',body:JSON.stringify({produto:{id,nome,categoria:d.get('categoria'),venda,qtd:+d.get('qtd'),ean:d.get('ean').trim(),foto}})});
+      j.close();aviso('Produto cadastrado');desenharPainel();
+    }catch(x){if(x.message!=='sair')erro(x.status===400&&x.aviso?x.aviso:'Sem resposta da internet. Tente salvar de novo.')}
+    finally{ocupado=false}
+  };
+  j.showModal();
 }
 async function atualizarPainel(){
   if(registrando||!sessao())return;
