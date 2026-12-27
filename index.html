@@ -229,6 +229,24 @@ a.zap{background:var(--verde);border-color:var(--verde);color:#fff}
   .login form{grid-row:4}.login>.link{grid-row:5}
   .login input:not([type=checkbox]){min-height:56px}.login .forte{min-height:58px;font-size:18px}
 }
+/* Vitrine: categorias de um lado, produtos no meio, sacola rosa do outro. */
+#cats{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;min-width:0}
+#cats button{white-space:nowrap;justify-content:flex-start;border-radius:16px;font-weight:500;font-size:14px;flex:none}
+#cats button.ativo{background:var(--cor);border-color:var(--cor);color:#fff}
+.carrinho{background:var(--claro);border:1px solid #fcc2d7}
+.carrinho .formas{grid-template-columns:1fr 1fr}
+.carrinho .formas span{flex-direction:row;justify-content:center;gap:8px;background:var(--sup);padding:10px 4px}
+.carrinho .formas input:checked+span{background:var(--cor);border-color:var(--cor);color:#fff}
+.carrinho #sacola .vazio{padding:22px 8px}
+@media(min-width:900px){
+  body.vendedora header,body.vendedora #tela{max-width:1400px}
+  .pdv{grid-template-columns:170px minmax(0,1fr) 340px}
+  #cats{flex-direction:column;overflow:auto;background:var(--sup);border-radius:22px;padding:10px;box-shadow:var(--sombra);position:sticky;top:12px;max-height:calc(100dvh - 120px)}
+  #cats button{border-color:transparent;white-space:normal;text-align:left;line-height:1.2}
+  #cats button.ativo{border-color:var(--cor)}
+  .grade{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+  .peca-card .inicial{height:110px}
+}
 </style>
 </head>
 <body>
@@ -1085,13 +1103,15 @@ const noPainel=id=>painel.produtos.find(p=>p.id===id);
 function entrarVendedora(){
   $('#entrada').hidden=true;$('#app').hidden=false;document.body.classList.add('vendedora');
   $('#quem').textContent='';
+  catPainel='';
   $('#tela').innerHTML=`<div class="pdv">
+    <div id="cats" aria-label="Categorias"></div>
     <section class="vitrine">
       <form id="bipar"><input id="bip" placeholder="🔎  Passe o leitor ou digite código ou nome" aria-label="Código ou nome" autocomplete="off" enterkeyhint="done"></form>
       <div id="achou" class="grade"></div>
     </section>
     <aside class="caixa">
-      <div class="box carrinho"><h2>🛍️ Venda atual</h2><p id="erro-venda" class="neg" role="alert"></p><div id="sacola"></div>
+      <div class="box carrinho"><h2>🛍️ Sacola</h2><p id="erro-venda" class="neg" role="alert"></p><div id="sacola"></div>
         <form id="pagto" hidden>${camposPagamento()}<button class="forte grande" id="finalizar"></button></form></div>
       <div class="destaque resumo"><span>Minhas vendas de hoje</span><b id="total-dia">R$ 0,00</b><small id="qtd-dia"></small></div>
       <div id="hoje"></div>
@@ -1106,6 +1126,7 @@ function entrarVendedora(){
     $('#erro-venda').textContent=s.length?'Toque no produto certo.':`Não achei "${v}".`;
     bip.select();
   };
+  $('#cats').onclick=e=>{const b=e.target.closest('button');if(b){catPainel=b.dataset.cat;desenharGrade()}};
   $('#achou').onclick=e=>{const b=e.target.closest('[data-por]');if(b)porNaSacola(b.dataset.por,1)};
   $('#sacola').onclick=e=>{const b=e.target.closest('button');if(b)porNaSacola(b.dataset.id,+b.dataset.n)};
   pagamentoPainel=ligarPagamento($('#pagto'),totalSacola);
@@ -1113,12 +1134,18 @@ function entrarVendedora(){
   desenharPainel();bip.focus();atualizarPainel();
 }
 // Produtos à vista: toca no cartão e ele entra na venda.
+let catPainel='';
+const categoriaDe=p=>p.categoria||adivinharCategoria(p.nome);
 function filtrados(){
   const t=($('#bip')?.value||'').trim().toLowerCase();
-  return painel.produtos.filter(p=>textoBusca({...p,detalhe:p.detalhe||''}).includes(t)).sort((a,b)=>(b.qtd>0)-(a.qtd>0)||a.nome.localeCompare(b.nome,'pt-BR'));
+  // Procurando pelo nome, olha em tudo; sem busca, vale a categoria escolhida.
+  return painel.produtos.filter(p=>t?textoBusca({...p,detalhe:p.detalhe||''}).includes(t):!catPainel||categoriaDe(p)===catPainel).sort((a,b)=>(b.qtd>0)-(a.qtd>0)||a.nome.localeCompare(b.nome,'pt-BR'));
 }
 function desenharGrade(){
   if(!$('#achou')||!painel)return;
+  const tem=CATEGORIAS.filter(c=>painel.produtos.some(p=>categoriaDe(p)===c));
+  if(catPainel&&!tem.includes(catPainel))catPainel='';
+  $('#cats').innerHTML=['',...tem].map(c=>`<button type="button" class="${c===catPainel?'ativo':''}" aria-pressed="${c===catPainel}" data-cat="${c}">${c||'Tudo'}</button>`).join('');
   const l=filtrados().slice(0,60);
   $('#achou').innerHTML=l.map(p=>{
     const resta=p.qtd-(sacola[p.id]||0);
@@ -1144,7 +1171,7 @@ function desenharPainel(){
       <button type="button" data-id="${esc(p.id)}" data-n="-1" aria-label="Tirar um">−</button><b>${q}</b>
       <button type="button" data-id="${esc(p.id)}" data-n="1" aria-label="Mais um">+</button></div>`).join('')}</div>`
     :'<div class="vazio">Toque em um produto<br>ou passe o leitor.</div>';
-  $('#pagto').hidden=!itens.length;$('#finalizar').textContent=`Finalizar venda · ${reais(total)}`;$('#finalizar').disabled=registrando;pagamentoPainel?.();
+  $('#pagto').hidden=!itens.length;$('#finalizar').textContent=`Cobrar ${reais(total)}`;$('#finalizar').disabled=registrando;pagamentoPainel?.();
   const soma=painel.vendas.reduce((s,v)=>s+v.preco*v.qtd,0);
   const pecas=painel.vendas.reduce((s,v)=>s+v.qtd,0);
   $('#total-dia').textContent=reais(soma);$('#qtd-dia').textContent=pecas===1?'1 peça vendida':pecas+' peças vendidas';
