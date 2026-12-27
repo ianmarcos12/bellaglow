@@ -167,7 +167,7 @@ body.vendedora header{max-width:1280px;margin-bottom:6px}
 #erro-venda:empty{display:none}
 .resumo{margin-bottom:12px}.resumo b{margin:2px 0}
 #hoje .par span small{display:block;color:var(--cinza)}
-.formas{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 12px}
+.formas{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:6px;margin:0 0 12px}
 .formas legend{font-size:14px;font-weight:600;margin-bottom:6px}
 .formas label{position:relative;margin:0}
 .formas input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
@@ -234,7 +234,7 @@ a.zap{background:var(--verde);border-color:var(--verde);color:#fff}
 #cats button{white-space:nowrap;justify-content:flex-start;border-radius:16px;font-weight:500;font-size:14px;flex:none}
 #cats button.ativo{background:var(--cor);border-color:var(--cor);color:#fff}
 .carrinho{background:var(--claro);border:1px solid #fcc2d7}
-.carrinho .formas{grid-template-columns:1fr 1fr}
+.carrinho .formas{grid-template-columns:1fr 1fr}.carrinho .op-dividir{grid-column:1/-1}
 .carrinho .formas span{flex-direction:row;justify-content:center;gap:8px;background:var(--sup);padding:10px 4px}
 .carrinho .formas input:checked+span{background:var(--cor);border-color:var(--cor);color:#fff}
 .carrinho #sacola .vazio{padding:22px 8px}
@@ -652,11 +652,14 @@ function vendaPorCodigo(){
   form.onsubmit=ev=>{
     ev.preventDefault();
     const vender=itens.filter(i=>i.qtd>0);if(!vender.length)return;
-    const pag=form.elements.pag.value,cliente=pag==='Fiado'?acharCliente(form.elements.cliente.value):'';
-    if(pag==='Fiado'&&!cliente)return alert('Escreva o nome da cliente.');
+    const{erro,pag,partes}=lerPagamento(form.elements,totalVenda());
+    if(erro)return alert(erro);
+    const fiado=pag==='Fiado'||partes?.Fiado>0,cliente=fiado?acharCliente(form.elements.cliente.value):'';
+    if(fiado&&!cliente)return alert('Escreva o nome da cliente.');
+    const fatias=repartir(partes,vender.map(i=>i.qtd*centavos(i.preco)));
     const feitas=vender.map((i,k)=>{
       const p=achar(i.p.id);p.qtd-=i.qtd;
-      const venda={id:Date.now()+'-'+k,produto:p.id,nome:p.nome,qtd:i.qtd,preco:centavos(i.preco),custo:p.custo,data:hoje(),pag,cliente};
+      const venda={id:Date.now()+'-'+k,produto:p.id,nome:p.nome,qtd:i.qtd,preco:centavos(i.preco),custo:p.custo,data:hoje(),pag,cliente,...(fatias[k]&&{partes:fatias[k]})};
       db.vendas.push(venda);return venda;
     });
     j.close();salvar();mostrarComprovante(feitas);
@@ -666,8 +669,9 @@ function vendaPorCodigo(){
 /* ---- Pagamento, comprovante, fiado e fechamento ---- */
 const PAGAMENTOS=['Dinheiro','Pix','Cartão','Fiado'];
 const clientes=()=>[...new Set([...db.vendas,...(db.pagamentos||[])].map(x=>x.cliente).filter(Boolean))];
-const ICONE_PAG={Dinheiro:'💵',Pix:'⚡',Cartão:'💳',Fiado:'📒'};
-const camposPagamento=()=>`<fieldset class="formas"><legend>Como pagou</legend>${PAGAMENTOS.map((p,i)=>`<label><input type="radio" name="pag" value="${p}" ${i?'':'checked'}><span><i>${ICONE_PAG[p]}</i>${p}</span></label>`).join('')}</fieldset>
+const ICONE_PAG={Dinheiro:'💵',Pix:'⚡',Cartão:'💳',Fiado:'📒',Dividido:'➗'};
+const camposPagamento=()=>`<fieldset class="formas"><legend>Como pagou</legend>${[...PAGAMENTOS,'Dividido'].map((p,i)=>`<label class="${p==='Dividido'?'op-dividir':''}"><input type="radio" name="pag" value="${p}" ${i?'':'checked'}><span><i>${ICONE_PAG[p]}</i>${p==='Dividido'?'Dividir':p}</span></label>`).join('')}</fieldset>
+  <div class="so-dividir dupla" hidden>${PAGAMENTOS.map(p=>`<label>${p}<input name="p_${p}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label>`).join('')}</div>
   <label class="so-fiado" hidden>Nome da cliente<input name="cliente" list="clientes" autocomplete="off"></label>
   <datalist id="clientes">${clientes().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
   <label class="so-dinheiro">Recebi em dinheiro (para ver o troco)<input name="recebi" type="number" min="0" step="0.01" inputmode="decimal"></label>
@@ -675,14 +679,48 @@ const camposPagamento=()=>`<fieldset class="formas"><legend>Como pagou</legend>$
 // Mostra só o campo que faz sentido e calcula o troco. total() devolve centavos.
 function ligarPagamento(f,total){
   const atualizar=()=>{
-    const e=f.elements,fiado=e.pag.value==='Fiado',din=e.pag.value==='Dinheiro';
+    const e=f.elements,pag=e.pag.value,div=pag==='Dividido';
+    const fiado=pag==='Fiado'||(div&&centavos(e.p_Fiado.value)>0);
     f.querySelector('.so-fiado').hidden=!fiado;e.cliente.required=fiado;
-    f.querySelector('.so-dinheiro').hidden=!din;
-    const t=din&&e.recebi.value?centavos(e.recebi.value)-total():null;
-    f.querySelector('.troco').textContent=t===null?'':t<0?`Faltam ${reais(-t)}`:`Troco: ${reais(t)}`;
+    f.querySelector('.so-dividir').hidden=!div;
+    f.querySelector('.so-dinheiro').hidden=pag!=='Dinheiro';
+    let texto='';
+    if(div){
+      const soma=PAGAMENTOS.reduce((s,p)=>s+centavos(e['p_'+p].value),0),dif=soma-total();
+      texto=dif<0?`Falta ${reais(-dif)}`:dif===0?'Valor completo ✓':dif<=centavos(e.p_Dinheiro.value)?`Troco: ${reais(dif)}`:`Passou ${reais(dif)}`;
+    }else if(pag==='Dinheiro'&&e.recebi.value){const t=centavos(e.recebi.value)-total();texto=t<0?`Faltam ${reais(-t)}`:`Troco: ${reais(t)}`}
+    f.querySelector('.troco').textContent=texto;
   };
   f.addEventListener('input',atualizar);f.addEventListener('change',atualizar);atualizar();
   return atualizar;
+}
+// Lê como foi pago. Devolve {erro} ou {pag, partes}; partes só existe quando há mais de uma forma.
+function lerPagamento(e,total){
+  const pag=e.pag.value;
+  if(pag!=='Dividido')return{pag,partes:null};
+  const v=Object.fromEntries(PAGAMENTOS.map(p=>[p,Math.max(0,centavos(e['p_'+p].value))]));
+  const outros=v.Pix+v['Cartão']+v.Fiado;
+  if(outros>total)return{erro:'Pix, cartão e fiado passaram do total.'};
+  if(outros+v.Dinheiro<total)return{erro:`Falta ${reais(total-outros-v.Dinheiro)}.`};
+  v.Dinheiro=total-outros; // o que sobrar em dinheiro é troco
+  const usadas=Object.entries(v).filter(x=>x[1]>0);
+  return usadas.length>1?{pag,partes:Object.fromEntries(usadas)}:{pag:usadas[0]?.[0]||'Dinheiro',partes:null};
+}
+// Reparte cada forma entre os produtos da venda, sem perder centavo.
+function repartir(partes,valores){
+  if(!partes)return valores.map(()=>null);
+  const total=valores.reduce((a,b)=>a+b,0);let antes=0;
+  return valores.map(valor=>{
+    const depois=antes+valor;
+    const parte=Object.fromEntries(Object.entries(partes).map(([p,c])=>[p,Math.round(c*depois/total)-Math.round(c*antes/total)]));
+    antes=depois;return parte;
+  });
+}
+const partesDe=v=>v.partes||{[v.pag||'']:v.preco*v.qtd};
+function rotuloPag(vendas){
+  if(!vendas.some(v=>v.partes))return vendas[0].pag||'';
+  const soma={};vendas.forEach(v=>Object.entries(partesDe(v)).forEach(([p,c])=>soma[p]=(soma[p]||0)+c));
+  return Object.entries(soma).filter(x=>x[1]>0).map(([p,c])=>`${p} ${reais(c)}`).join(' + ');
 }
 const nomeLimpo=n=>String(n||'').trim().replace(/\s+/g,' ');
 // Usa a grafia já cadastrada, para "maria" e "Maria" serem a mesma cliente.
@@ -693,10 +731,10 @@ function mostrarComprovante(vendas){
   const v0=vendas[0],total=vendas.reduce((s,v)=>s+v.preco*v.qtd,0);
   const texto=['*Bella Glow* — Joias e Cosméticos',dataBR(v0.data||hoje()),'',
     ...vendas.map(v=>`${v.qtd} × ${v.nome} — ${reais(v.preco*v.qtd)}`),'',`*Total: ${reais(total)}*`,
-    v0.pag?`Pagamento: ${v0.pag}${v0.cliente?' ('+v0.cliente+')':''}`:'','Obrigada pela preferência! 💕'].join('\n');
+    v0.pag?`Pagamento: ${rotuloPag(vendas)}${v0.cliente?' ('+v0.cliente+')':''}`:'','Obrigada pela preferência! 💕'].join('\n');
   const j=$('#janela');if(j.open)j.close();
   j.innerHTML=`<h2>Venda registrada</h2><p>${vendas.map(v=>`${v.qtd} × ${esc(v.nome)}`).join('<br>')}</p>
-    <p><b>Total ${reais(total)}</b>${v0.pag?' · '+esc(v0.pag):''}</p>
+    <p><b>Total ${reais(total)}</b>${v0.pag?' · '+esc(rotuloPag(vendas)):''}</p>
     <a class="linha-produto zap" href="${esc(zap(texto))}" target="_blank" rel="noopener">Mandar comprovante no WhatsApp</a>
     <div class="rodape"><button type="button" class="forte" data-acao="fechar">Fechar</button></div>`;
   j.showModal();
@@ -704,7 +742,7 @@ function mostrarComprovante(vendas){
 function fiados(){
   const c={};
   const de=n=>c[n.toLowerCase()]||={nome:n,deve:0,itens:[]};
-  db.vendas.forEach(v=>{if(v.pag==='Fiado'){const x=de(v.cliente||'Sem nome');x.deve+=v.preco*v.qtd;x.itens.push({data:v.data,texto:`${v.qtd} × ${v.nome}`,valor:v.preco*v.qtd})}});
+  db.vendas.forEach(v=>{const c=partesDe(v).Fiado;if(c>0){const x=de(v.cliente||'Sem nome');x.deve+=c;x.itens.push({data:v.data,texto:`${v.qtd} × ${v.nome}`,valor:c})}});
   (db.pagamentos||[]).forEach(p=>{const x=de(p.cliente);x.deve-=p.valor;x.itens.push({data:p.data,texto:'Pagou ('+p.pag+')',valor:-p.valor})});
   return Object.values(c).filter(x=>x.deve!==0).sort((a,b)=>b.deve-a.deve);
 }
@@ -712,7 +750,7 @@ let subVendas='lista',diaFechamento='';
 const linhaValor=(rotulo,v)=>`<div class="par"><span>${rotulo}</span><b>${reais(v)}</b></div>`;
 const telasVendas={
   lista:()=>`<div class="lista">${[...db.vendas].reverse().map(v=>`<div class="box">
-      <b>${esc(v.nome)}</b><div class="info">${[dataBR(v.data),`${v.qtd} × ${reais(v.preco)}`,v.pag,v.cliente,v.vendedora].filter(Boolean).map(esc).join(' · ')}</div>
+      <b>${esc(v.nome)}</b><div class="info">${[dataBR(v.data),`${v.qtd} × ${reais(v.preco)}`,rotuloPag([v]),v.cliente,v.vendedora].filter(Boolean).map(esc).join(' · ')}</div>
       <div>Total ${reais(v.preco*v.qtd)} · <span class="${v.preco<v.custo?'neg':'lucro'}">lucro ${reais((v.preco-v.custo)*v.qtd)}</span></div>
       <p class="botoes"><button data-acao="comprovante" data-id="${v.id}">Comprovante</button><button class="perigo" data-acao="estornar" data-id="${v.id}">Desfazer venda</button></p></div>`).join('')||'<div class="vazio">Nenhuma venda ainda.</div>'}</div>`,
   fiado:()=>{
@@ -727,13 +765,13 @@ const telasVendas={
   dia:()=>{
     const dia=diaFechamento||hoje(),v=db.vendas.filter(x=>x.data===dia),pg=(db.pagamentos||[]).filter(x=>x.data===dia);
     const soma=(l,f)=>l.reduce((s,x)=>s+f(x),0),valor=x=>x.preco*x.qtd;
-    const formas=[...PAGAMENTOS,...(v.some(x=>!x.pag)?['']:[])];
+    const formas=[...PAGAMENTOS,...(v.some(x=>!x.pag)?['']:[])],daForma=f=>soma(v,x=>partesDe(x)[f]||0);
     const porQuem=Object.entries(v.reduce((o,x)=>(o[x.vendedora||'Loja']=(o[x.vendedora||'Loja']||0)+valor(x),o),{}));
     return `<label>Dia<input type="date" id="dia" value="${dia}"></label>
-      <div class="box"><h3>Vendas do dia</h3>${formas.map(f=>linhaValor(f||'Não informado',soma(v.filter(x=>(x.pag||'')===f),valor))).join('')}
+      <div class="box"><h3>Vendas do dia</h3>${formas.map(f=>linhaValor(f||'Não informado',daForma(f))).join('')}
         <div class="par total"><span>Total vendido</span><b>${reais(soma(v,valor))}</b></div></div>
       <div class="box"><h3>Fiado recebido no dia</h3>${['Dinheiro','Pix','Cartão'].map(f=>linhaValor(f,soma(pg.filter(x=>x.pag===f),x=>x.valor))).join('')}</div>
-      <div class="box">${linhaValor('Dinheiro que entrou no caixa',soma(v.filter(x=>x.pag==='Dinheiro'),valor)+soma(pg.filter(x=>x.pag==='Dinheiro'),x=>x.valor))}
+      <div class="box">${linhaValor('Dinheiro que entrou no caixa',daForma('Dinheiro')+soma(pg.filter(x=>x.pag==='Dinheiro'),x=>x.valor))}
         <div class="info">Sem contar o troco que já estava na gaveta.</div></div>
       ${porQuem.length?`<div class="box"><h3>Quem vendeu</h3>${porQuem.map(([n,t])=>linhaValor(esc(n),t)).join('')}</div>`:''}`;
   }
@@ -820,10 +858,12 @@ const acoes={
   vender(id){
     const p=achar(id);if(!p.qtd)return alert('Este produto está esgotado.');
     abrir('Vendi: '+esc(p.nome),`<div class="dupla">${inteiro('Quantidade','qtd',1,1,`max="${p.qtd}"`)}${dinheiro('Preço de cada','preco',p.venda)}</div>${camposPagamento()}`,'Registrar venda',f=>{
-      const qtd=+f.get('qtd'),pag=f.get('pag'),cliente=pag==='Fiado'?acharCliente(f.get('cliente')):'';
-      if(pag==='Fiado'&&!cliente){alert('Escreva o nome da cliente.');return false}
+      const qtd=+f.get('qtd'),total=qtd*centavos(f.get('preco')),{erro,pag,partes}=lerPagamento($('#janela form').elements,total);
+      if(erro){alert(erro);return false}
+      const fiado=pag==='Fiado'||partes?.Fiado>0,cliente=fiado?acharCliente(f.get('cliente')):'';
+      if(fiado&&!cliente){alert('Escreva o nome da cliente.');return false}
       p.qtd-=qtd;
-      const venda={id:String(Date.now()),produto:p.id,nome:p.nome,qtd,preco:centavos(f.get('preco')),custo:p.custo,data:hoje(),pag,cliente};
+      const venda={id:String(Date.now()),produto:p.id,nome:p.nome,qtd,preco:centavos(f.get('preco')),custo:p.custo,data:hoje(),pag,cliente,...(partes&&{partes})};
       db.vendas.push(venda);setTimeout(()=>mostrarComprovante([venda]));
     });
     const form=$('#janela form');
@@ -1051,7 +1091,7 @@ async function trazerVendas(){
   novas.forEach(v=>{
     const p=achar(v.produto);if(p)p.qtd=Math.max(0,p.qtd-v.qtd);
     const d=new Date(v.criado_em),data=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
-    db.vendas.push({id:v.id,produto:v.produto,nome:v.nome,qtd:v.qtd,preco:v.preco,custo:v.custo,data,vendedora:v.vendedora,pedido:v.pedido,pag:v.pag,cliente:v.cliente?acharCliente(v.cliente):''});
+    db.vendas.push({id:v.id,produto:v.produto,nome:v.nome,qtd:v.qtd,preco:v.preco,custo:v.custo,data,vendedora:v.vendedora,pedido:v.pedido,...(v.partes&&{partes:v.partes}),pag:v.pag,cliente:v.cliente?acharCliente(v.cliente):''});
   });
   db.aplicadas=[...ja,...novas.map(v=>v.id)];
   salvar();aviso(novas.length===1?'Chegou 1 venda da vendedora':`Chegaram ${novas.length} vendas da vendedora`);
@@ -1127,6 +1167,7 @@ function entrarVendedora(){
     bip.select();
   };
   $('#cats').onclick=e=>{const b=e.target.closest('button');if(b){catPainel=b.dataset.cat;desenharGrade()}};
+  $('#pagto').addEventListener('input',()=>$('#erro-venda').textContent='');
   $('#achou').onclick=e=>{const b=e.target.closest('[data-por]');if(b)porNaSacola(b.dataset.por,1)};
   $('#sacola').onclick=e=>{const b=e.target.closest('button');if(b)porNaSacola(b.dataset.id,+b.dataset.n)};
   pagamentoPainel=ligarPagamento($('#pagto'),totalSacola);
@@ -1171,11 +1212,11 @@ function desenharPainel(){
       <button type="button" data-id="${esc(p.id)}" data-n="-1" aria-label="Tirar um">−</button><b>${q}</b>
       <button type="button" data-id="${esc(p.id)}" data-n="1" aria-label="Mais um">+</button></div>`).join('')}</div>`
     :'<div class="vazio">Toque em um produto<br>ou passe o leitor.</div>';
-  $('#pagto').hidden=!itens.length;$('#finalizar').textContent=`Cobrar ${reais(total)}`;$('#finalizar').disabled=registrando;pagamentoPainel?.();
+  $('#pagto .op-dividir').hidden=!painel.divide;$('#pagto').hidden=!itens.length;$('#finalizar').textContent=`Cobrar ${reais(total)}`;$('#finalizar').disabled=registrando;pagamentoPainel?.();
   const soma=painel.vendas.reduce((s,v)=>s+v.preco*v.qtd,0);
   const pecas=painel.vendas.reduce((s,v)=>s+v.qtd,0);
   $('#total-dia').textContent=reais(soma);$('#qtd-dia').textContent=pecas===1?'1 peça vendida':pecas+' peças vendidas';
-  $('#hoje').innerHTML=painel.vendas.length?`<div class="box">${painel.vendas.map(v=>`<div class="par"><span>${v.qtd} × ${esc(v.nome)}${v.pag?`<small>${esc([v.pag,v.cliente].filter(Boolean).join(' · '))}</small>`:''}</span><b>${reais(v.preco*v.qtd)}</b></div>`).join('')}</div>`:'';
+  $('#hoje').innerHTML=painel.vendas.length?`<div class="box">${painel.vendas.map(v=>`<div class="par"><span>${v.qtd} × ${esc(v.nome)}${v.pag?`<small>${esc([rotuloPag([v]),v.cliente].filter(Boolean).join(' · '))}</small>`:''}</span><b>${reais(v.preco*v.qtd)}</b></div>`).join('')}</div>`:'';
   desenharGrade();
 }
 async function atualizarPainel(){
@@ -1189,13 +1230,16 @@ async function atualizarPainel(){
 async function finalizar(){
   if(registrando)return;
   const itens=Object.entries(sacola).map(([id,qtd])=>({id,qtd}));if(!itens.length)return;
-  const f=$('#pagto').elements,pag=f.pag.value,cliente=pag==='Fiado'?nomeLimpo(f.cliente.value):'';
-  if(pag==='Fiado'&&!cliente){$('#erro-venda').textContent='Escreva o nome da cliente.';return f.cliente.focus()}
-  const comprovante=itens.map(i=>({nome:noPainel(i.id).nome,preco:noPainel(i.id).venda,qtd:i.qtd,pag,cliente}));
+  const f=$('#pagto').elements,{erro,pag,partes}=lerPagamento(f,totalSacola());
+  if(erro)return $('#erro-venda').textContent=erro;
+  const fiado=pag==='Fiado'||partes?.Fiado>0,cliente=fiado?nomeLimpo(f.cliente.value):'';
+  if(fiado&&!cliente){$('#erro-venda').textContent='Escreva o nome da cliente.';return f.cliente.focus()}
+  const fatias=repartir(partes,itens.map(i=>noPainel(i.id).venda*i.qtd));
+  const comprovante=itens.map((i,k)=>({nome:noPainel(i.id).nome,preco:noPainel(i.id).venda,qtd:i.qtd,pag,cliente,partes:fatias[k]}));
   let feito=false;
   registrando=true;pedido||=crypto.randomUUID();$('#erro-venda').textContent='';$('#finalizar').disabled=true;
   try{
-    painel=await api('rpc/registrar_venda',{method:'POST',body:JSON.stringify({pedido,itens,pag,cliente})});
+    painel=await api('rpc/registrar_venda',{method:'POST',body:JSON.stringify({pedido,itens,pag,cliente,...(partes&&{partes})})});
     sacola={};pedido=null;feito=true;$('#pagto').reset();
   }catch(e){
     // Recusada pelo banco (ex.: sem estoque): pode mexer na venda. Sem resposta: repetir o mesmo pedido.
