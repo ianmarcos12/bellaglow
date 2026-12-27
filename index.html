@@ -205,8 +205,15 @@ const hoje=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).
 const dataBR=d=>d.split('-').reverse().join('/');
 const diasAte=d=>Math.round((new Date(d)-new Date(hoje()))/864e5);
 const achar=id=>db.produtos.find(p=>p.id===id);
+// Código curto de cada produto (1001, 1002...). Quem ainda não tem ganha o próximo.
+const proximoCodigo=()=>String(db.produtos.reduce((m,p)=>Math.max(m,Number(p.codigo)||0),1000)+1);
+const numerar=()=>db.produtos.forEach(p=>p.codigo||=proximoCodigo());
+const porcento=(custo,venda)=>custo>0&&venda>0?String(Math.round((venda/custo-1)*100)):'';
+const comGanho=(custo,pct)=>(Math.round(custo*(1+pct/100))/100).toFixed(2);
+const textoBusca=p=>[p.codigo,p.nome,p.detalhe].join(' ').toLowerCase();
 
 function salvar(){
+  numerar();
   try{localStorage.setItem(CHAVE,JSON.stringify(db))}
   catch{alert('Não coube no aparelho. Tente cadastrar sem foto e faça uma cópia de segurança.');db=JSON.parse(localStorage.getItem(CHAVE)||'{"produtos":[],"vendas":[]}')}
   desenhar();
@@ -223,7 +230,7 @@ function item(p){
   return `<div class="item">
     ${p.foto?`<img class="foto" src="${esc(p.foto)}" alt="">`:`<div class="foto">${esc(p.nome.charAt(0).toUpperCase())}</div>`}
     <div><h3>${esc(p.nome)}</h3>
-      <div class="info">${esc([p.categoria,p.detalhe].filter(Boolean).join(' · '))}</div>${alertas(p)}</div>
+      <div class="info">${esc(['Cód. '+p.codigo,p.categoria,p.detalhe].filter(Boolean).join(' · '))}</div>${alertas(p)}</div>
     <div class="precos">
       <div><span>Estoque</span><b>${p.qtd} un</b></div>
       <div><span>Paguei</span><b>${reais(p.custo)}</b></div>
@@ -240,7 +247,7 @@ const cartaoNota=`<button class="nota" data-acao="nota"><span class="selo">${tra
 const card=(rotulo,valor)=>`<div class="card"><span>${rotulo}</span><b>${valor}</b></div>`;
 
 function listaProdutos(){
-  const l=db.produtos.filter(p=>(!filtro||p.categoria===filtro)&&(p.nome+' '+p.detalhe).toLowerCase().includes(busca.toLowerCase()))
+  const l=db.produtos.filter(p=>(!filtro||p.categoria===filtro)&&textoBusca(p).includes(busca.toLowerCase()))
     .sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   return l.map(item).join('')||'<div class="vazio">Nenhum produto encontrado.</div>';
 }
@@ -284,7 +291,7 @@ const telas={
     ${cartaoNota}`;
   },
   produtos(){
-    return `<h2>Produtos</h2><div class="filtros"><input id="busca" type="search" placeholder="Procurar produto" aria-label="Procurar produto" value="${esc(busca)}">
+    return `<h2>Produtos</h2><div class="filtros"><input id="busca" type="search" placeholder="Procurar por nome ou código" aria-label="Procurar por nome ou código" value="${esc(busca)}">
       <div class="chips">${['',...CATEGORIAS].map(c=>`<button class="${c===filtro?'ativo':''}" data-acao="categoria" data-id="${c}">${c||'Todas'}</button>`).join('')}</div></div>
       ${cartaoNota}
       <div class="lista" id="lista">${listaProdutos()}</div>`;
@@ -303,6 +310,7 @@ const telas={
   }
 };
 function desenhar(){
+  numerar();
   $('#tela').innerHTML=telas[aba]();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('ativo',b.dataset.aba===aba));
 }
@@ -374,10 +382,12 @@ function formProduto(p,categoriaInicial){
     campo('Nome','nome',p?.nome,'required list="nomes" autocomplete="off"')+
     `<datalist id="nomes">${db.produtos.map(x=>`<option value="${esc(x.nome)}">`).join('')}</datalist>
     <button type="button" id="repetido" class="linha-produto" hidden></button>`+
+    campo('Código do produto','codigo',p?.codigo||proximoCodigo(),'inputmode="numeric" autocomplete="off"')+
     `<label>Categoria<select name="categoria">${CATEGORIAS.map(c=>`<option ${c===(p?.categoria||categoriaInicial)?'selected':''}>${c}</option>`).join('')}</select></label>`+
     `<div class="dupla">${dinheiro('Paguei (cada)','custo',p?.custo)}${dinheiro('Vendo por (cada)','venda',p?.venda)}</div>`+
     `<div class="sugestoes">${[50,80,100].map(m=>`<button type="button" data-margem="${m}">+${m}%</button>`).join('')}</div>
-    <p id="ganho" class="info"></p>`+
+    `+campo('Quero ganhar em cima (%), se quiser','pct','','type="number" step="any" inputmode="decimal" placeholder="ex.: 60"')+
+    `<p id="ganho" class="info"></p>`+
     inteiro('Quantidade','qtd',p?.qtd??1)+
     `<div class="achado"><span class="foto" id="previa">${p?.foto?`<img class="foto" src="${esc(p.foto)}" alt="">`:'📷'}</span>
       <label style="margin:0;flex:1">Foto do produto<input type="file" name="foto" accept="image/*"></label></div>
@@ -394,7 +404,10 @@ function formProduto(p,categoriaInicial){
       const arq=f.get('foto');
       if(arq&&arq.size){try{foto=await reduzirFoto(arq)}catch{alert('Não consegui ler essa foto.');return false}}
       const nome=f.get('nome').trim();if(!nome){alert('Escreva o nome do produto.');return false}
-      const dados={ean:f.get('ean').trim(),nome,categoria:f.get('categoria'),detalhe:f.get('detalhe').trim(),custo:centavos(f.get('custo')),venda:centavos(f.get('venda')),qtd:+f.get('qtd'),minimo:+f.get('minimo'),validade:f.get('validade'),foto};
+      const codigo=f.get('codigo').trim()||p?.codigo||proximoCodigo();
+      const dono=db.produtos.find(x=>x!==p&&x.codigo===codigo);
+      if(dono){alert(`O código ${codigo} já é de "${dono.nome}". Escolha outro.`);return false}
+      const dados={codigo,ean:f.get('ean').trim(),nome,categoria:f.get('categoria'),detalhe:f.get('detalhe').trim(),custo:centavos(f.get('custo')),venda:centavos(f.get('venda')),qtd:+f.get('qtd'),minimo:+f.get('minimo'),validade:f.get('validade'),foto};
       aviso('Produto salvo');p?Object.assign(p,dados):db.produtos.push({id:crypto.randomUUID?.()||String(Date.now()+Math.random()),...dados});
       if(outro)setTimeout(()=>formProduto(null,dados.categoria));
     },
@@ -424,10 +437,23 @@ function formProduto(p,categoriaInicial){
   };
   f.querySelectorAll('[data-margem]').forEach(b=>b.onclick=()=>{
     if(!e.custo.value){$('#ganho').textContent='Primeiro escreva quanto pagou.';return e.custo.focus()}
-    e.venda.value=(Math.round(centavos(e.custo.value)*(1+b.dataset.margem/100))/100).toFixed(2);atualizar();
+    e.pct.value=b.dataset.margem;e.venda.value=comGanho(centavos(e.custo.value),+e.pct.value);atualizar();
   });
+  // Porcentagem e preço andam juntos: mexeu em um, o outro acompanha.
+  let pelaPorcentagem=false;
+  e.pct.value=porcento(centavos(e.custo.value),centavos(e.venda.value));
   if(!p)$('#lercodigo').onchange=ev=>{const a=ev.target.files[0];ev.target.value='';if(a)lerFotoDoCodigo(a)};
-  f.oninput=atualizar;atualizar();
+  f.oninput=ev=>{
+    const n=ev.target.name,c=centavos(e.custo.value);
+    if(n==='pct')pelaPorcentagem=e.pct.value!=='';
+    if(n==='venda'){pelaPorcentagem=false;e.pct.value=porcento(c,centavos(e.venda.value))}
+    if(n==='pct'||n==='custo'){
+      if(pelaPorcentagem&&c>0)e.venda.value=comGanho(c,+e.pct.value);
+      else if(n==='custo')e.pct.value=porcento(c,centavos(e.venda.value));
+    }
+    atualizar();
+  };
+  atualizar();
 }
 function baixar(nome,texto,tipo){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([texto],{type:tipo}));a.download=nome;a.click();
@@ -443,13 +469,13 @@ const acoes={
   nota:()=>importarNota(),
   escolher(){
     const j=$('#janela');
-    j.innerHTML=`<h2>O que vendeu?</h2><input type="search" id="qual" placeholder="Procurar produto" aria-label="Procurar produto">
+    j.innerHTML=`<h2>O que vendeu?</h2><input type="search" id="qual" placeholder="Nome ou código" aria-label="Nome ou código">
       <div id="opcoes"></div><div class="rodape"><button type="button" data-acao="fechar">Cancelar</button></div>`;
     const listar=()=>{
       const t=$('#qual').value.toLowerCase();
-      const l=db.produtos.filter(p=>p.qtd>0&&(p.nome+' '+p.detalhe).toLowerCase().includes(t)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+      const l=db.produtos.filter(p=>p.qtd>0&&textoBusca(p).includes(t)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
       $('#opcoes').innerHTML=l.map(p=>`<button type="button" class="linha-produto" data-acao="vender" data-id="${p.id}">
-        <span><b>${esc(p.nome)}</b><small>${esc([p.detalhe,p.qtd+' un'].filter(Boolean).join(' · '))}</small></span><b>${reais(p.venda)}</b></button>`).join('')
+        <span><b>${esc(p.nome)}</b><small>${esc(['Cód. '+p.codigo,p.detalhe,p.qtd+' un'].filter(Boolean).join(' · '))}</small></span><b>${reais(p.venda)}</b></button>`).join('')
         ||'<div class="vazio">Nenhum produto com estoque.</div>';
     };
     $('#qual').oninput=listar;listar();j.showModal();
@@ -490,8 +516,8 @@ const acoes={
     // Aspas e apóstrofo evitam que um nome vire fórmula na planilha.
     const cel=t=>{let s=String(t??'');if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
     const num=c=>(c/100).toFixed(2).replace('.',',');
-    const linhas=[['Produto','Categoria','Detalhe','Quantidade','Compra','Venda','Investido','Se vender tudo','Validade'],
-      ...db.produtos.map(p=>[p.nome,p.categoria,p.detalhe,p.qtd,num(p.custo),num(p.venda),num(p.custo*p.qtd),num(p.venda*p.qtd),p.validade?dataBR(p.validade):''])];
+    const linhas=[['Código','Produto','Categoria','Detalhe','Quantidade','Compra','Venda','Investido','Se vender tudo','Validade'],
+      ...db.produtos.map(p=>[p.codigo,p.nome,p.categoria,p.detalhe,p.qtd,num(p.custo),num(p.venda),num(p.custo*p.qtd),num(p.venda*p.qtd),p.validade?dataBR(p.validade):''])];
     baixar(`estoque-${hoje()}.csv`,'\ufeff'+linhas.map(l=>l.map(cel).join(';')).join('\n'),'text/csv');
   }
 };
@@ -591,6 +617,7 @@ function revisarNota(nota){
          <div class="info">${a?'Já cadastrado: vai somar no estoque':'Produto novo'}<br><a href="${linkGoogle(i.nome)}" target="_blank" rel="noopener">Procurar foto no Google</a></div></div>
        ${a?'':campo('Nome','nome'+k,i.nome,'required')+`<label>Categoria<select name="cat${k}">${CATEGORIAS.map(c=>`<option ${c===adivinharCategoria(i.nome)?'selected':''}>${c}</option>`).join('')}</select></label>`}
        <div class="dupla">${inteiro(`Unidades (nota: ${esc(i.unidade||'un')})`,'qtd'+k,i.qtd,1,'class="qtd"')}${campo('Vender cada por','venda'+k,a?(a.venda/100).toFixed(2):preco(custo,100),`type="number" min="0" step="0.01" inputmode="decimal" required class="venda" ${a?'data-fixo="1"':''}`)}</div>
+       ${campo('Ganho (%)','pct'+k,porcento(custo,a?a.venda:custo*2),'type="number" step="any" inputmode="decimal" class="pct"')}
        <div class="info">Custo de cada: <b class="custo">${reais(custo)}</b></div>
        </fieldset></div>`}).join('')}`,
     'Adicionar ao estoque',
@@ -612,16 +639,25 @@ function revisarNota(nota){
       aviso(total+' produto(s) adicionados');
     });
   const form=$('#janela form');
+  // Cada produto pode ter a sua porcentagem; os que não foram mexidos seguem a de cima.
   const recalcular=()=>form.querySelectorAll('.linha').forEach(l=>{
-    const custo=Math.round(itens[l.dataset.k].total/(+l.querySelector('.qtd').value||1)),v=l.querySelector('.venda');
+    const custo=Math.round(itens[l.dataset.k].total/(+l.querySelector('.qtd').value||1)),v=l.querySelector('.venda'),pct=l.querySelector('.pct');
     l.querySelector('.custo').textContent=reais(custo);
-    if(!v.dataset.fixo)v.value=preco(custo,+form.elements.margem.value||0);
+    if(pct.dataset.fixo){if(pct.value!=='')v.value=comGanho(custo,+pct.value);return}
+    if(!v.dataset.fixo)v.value=comGanho(custo,+form.elements.margem.value||0);
+    pct.value=porcento(custo,centavos(v.value));
   });
   form.oninput=e=>{
-    if(e.target.classList.contains('venda'))e.target.dataset.fixo='1';
-    else if(e.target.name==='margem'||e.target.classList.contains('qtd'))recalcular();
-    else if(e.target.name.startsWith('usar'))e.target.closest('.linha').querySelector('fieldset').disabled=!e.target.checked;
+    const t=e.target,l=t.closest('.linha');
+    if(t.classList.contains('venda')){t.dataset.fixo='1';delete l.querySelector('.pct').dataset.fixo;recalcular()}
+    else if(t.classList.contains('pct')){
+      if(t.value!==''){t.dataset.fixo='1';recalcular()}
+      else{delete t.dataset.fixo;const v=l.querySelector('.venda');if(!itens[l.dataset.k].antigo)delete v.dataset.fixo}
+    }
+    else if(t.name==='margem'||t.classList.contains('qtd'))recalcular();
+    else if(t.name.startsWith('usar'))l.querySelector('fieldset').disabled=!t.checked;
   };
+  recalcular();
   // Procura as fotos uma por vez, sem travar a tela.
   (async()=>{for(const[k,i]of itens.entries()){
     if(!form.isConnected)return;
