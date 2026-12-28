@@ -75,13 +75,14 @@ fieldset{border:0;padding:0;margin:0;min-width:0}fieldset:disabled{opacity:.4}
 
 /* Estrutura */
 #app{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
-header{display:flex;align-items:center;gap:var(--e3);max-width:980px;margin:auto;padding:calc(var(--e4) + env(safe-area-inset-top)) var(--e4) var(--e1)}
+header{display:flex;align-items:center;gap:var(--e3);max-width:760px;margin:auto;padding:calc(var(--e4) + env(safe-area-inset-top)) var(--e4) var(--e1)}
 header div:nth-child(2){flex:1;min-width:0}
 header small{color:var(--cinza);display:block}
 header b{font-size:var(--f3);color:var(--cor-txt)}
 header img{width:52px;height:52px;object-fit:contain}
 header button{width:48px;padding:0}
-main{max-width:980px;margin:auto;padding:var(--e3) var(--e4)}
+main{max-width:760px;margin:auto;padding:var(--e3) var(--e4)}
+body.vendedora main{max-width:1400px}
 nav{position:fixed;z-index:2;bottom:0;left:0;right:0;background:color-mix(in srgb,var(--sup) 94%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--borda);display:flex;justify-content:center;align-items:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 nav button{flex:1;min-width:0;max-width:150px;min-height:56px;flex-direction:column;gap:2px;border:0;border-radius:var(--r1);background:none;color:var(--cinza);font-size:var(--f1);padding:4px 0}
 nav button.ativo{color:var(--cor-txt)}
@@ -126,12 +127,35 @@ span.foto:empty{display:none}
 .precos span{display:block;font-size:var(--f1);color:var(--cinza)}.precos b{font-size:var(--f3);white-space:nowrap}
 .tres{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--e2)}.tres button{padding:8px}
 
+/* Topo do início: o total do dia e os dois jeitos de vender, num bloco só */
+.hoje-topo{display:flex;flex-wrap:wrap;gap:var(--e4);align-items:center;justify-content:space-between;padding:var(--e5);border-radius:var(--r3);color:#fff;background:radial-gradient(120% 140% at 100% 0,#e8598c 0,#b3205a 45%,#6f0f36 100%);border:1px solid #e0b45a80;box-shadow:var(--sombra2)}
+.hoje-topo .numeros>span,.hoje-topo small{display:block;opacity:.92;font-size:var(--f1)}
+.hoje-topo .numeros>b{display:block;font-size:var(--f5);line-height:1.15;letter-spacing:-.02em}
+.atalhos{display:grid;grid-template-columns:1fr 1fr;gap:var(--e2);flex:1;min-width:250px;max-width:420px}
+.atalhos button{min-height:64px;flex-direction:column;gap:2px;border-radius:var(--r2);border-color:#ffffff59;background:#ffffff1f;color:#fff;font-size:var(--f1)}
+.atalhos .principal{background:#fff;border-color:#fff;color:#8e1546;font-size:var(--f2)}
+@media(max-width:560px){.atalhos{max-width:none;flex-basis:100%}}
+
+/* Venda rápida, conferência e histórico */
+.lista.uma{grid-template-columns:minmax(0,1fr);margin-top:var(--e3)}
+.produto{position:relative}
+.produto em{position:absolute;top:4px;left:4px;min-width:28px;height:28px;border-radius:var(--redondo);background:var(--cor);color:var(--sobre-cor);font-style:normal;font-weight:700;display:grid;place-items:center;font-size:var(--f1)}
+.peca.venda label{display:flex;align-items:center;gap:6px;margin:4px 0 0;font-weight:400;color:var(--cinza)}
+.peca.venda label input{width:110px;margin:0}
+.total-venda{background:var(--claro);border-radius:var(--r2);padding:var(--e3) var(--e4);text-align:center}
+.total-venda span{display:block;font-size:var(--f1);color:var(--cinza)}.total-venda b{display:block;font-size:var(--f4);color:var(--cor-txt)}
+.par>span small{display:block;color:var(--cinza)}.par>span small b{margin-left:4px}
+.par.conf,#movs .par{border-bottom:1px solid var(--borda);padding:var(--e2) 0}
+#filtro-conf,#filtro-hist{margin-bottom:var(--e2)}
+a.botao svg{width:20px;height:20px}
+#mandar-lista{margin-top:var(--e3)}
+
 /* Telas vazias */
 .vazio{grid-column:1/-1;text-align:center;color:var(--cinza);padding:var(--e5) var(--e4)}
 .vazio svg{width:44px;height:44px;color:var(--cor-txt);display:block;margin:0 auto var(--e2)}
 .vazio b{display:block;color:var(--txt);font-size:var(--f3)}
 .vazio p{margin:var(--e1) 0 var(--e3)}
-.vazio.ok{padding:var(--e3)}.vazio.ok svg{width:28px;height:28px}
+.vazio.ok{display:flex;gap:var(--e2);align-items:center;justify-content:center;padding:var(--e3);background:var(--sup);border-radius:var(--r2);box-shadow:var(--sombra)}.vazio.ok svg{width:24px;height:24px;margin:0;color:var(--verde)}
 
 .filtros{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e3);margin-bottom:var(--e3)}
 .chips{display:flex;gap:var(--e2);overflow-x:auto;padding-bottom:var(--e1);min-width:0;scrollbar-width:none}
@@ -295,7 +319,7 @@ body.vendedora header{max-width:1280px;margin-bottom:6px}
   nav button.ativo svg{background:none}
   nav svg{width:28px}
   nav .novo{order:-1;height:56px;flex:none;margin:0 0 14px;border-radius:var(--redondo);justify-content:center}
-  nav .novo::after{content:'Cadastrar produto'}
+  nav .novo::after{content:'Cadastrar produto';white-space:nowrap}
   .lista{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
   #aviso{bottom:var(--e5)}
   .cards{grid-template-columns:repeat(2,1fr)}
@@ -439,8 +463,24 @@ const porcento=(custo,venda)=>custo>0&&venda>0?String(Math.round((venda/custo-1)
 const comGanho=(custo,pct)=>(Math.round(custo*(1+pct/100))/100).toFixed(2);
 const textoBusca=p=>[p.codigo,p.nome,p.detalhe].join(' ').toLowerCase();
 
+// Quanto entrou de verdade numa venda (já sem o desconto).
+const valorDe=v=>v.preco*v.qtd-(v.desconto||0);
+const lucroDe=v=>valorDe(v)-v.custo*v.qtd;
+// Devolução é guardada como uma venda ao contrário, assim todas as somas já descontam.
+const lancamentos=()=>[...db.vendas,...(db.devolucoes||[])];
+// Toda mudança de quantidade vira uma linha no histórico, com o motivo.
+let motivo='';
+function anotarMovimentos(){
+  let antes;try{antes=JSON.parse(localStorage.getItem(CHAVE))}catch{}
+  const velhos=new Map((antes?.produtos||[]).map(p=>[p.id,p])),quando=new Date().toISOString();
+  const anota=(p,delta,fica,tipo)=>(db.movimentos||=[]).push({quando,produto:p.id,nome:p.nome,delta,fica,tipo});
+  db.produtos.forEach(p=>{const a=velhos.get(p.id),d=p.qtd-(a?a.qtd:0);if(d)anota(p,d,p.qtd,motivo||(a?'Ajuste':'Cadastro'));velhos.delete(p.id)});
+  velhos.forEach(p=>{if(p.qtd)anota(p,-p.qtd,0,motivo||'Excluído')});
+  if(db.movimentos)db.movimentos=db.movimentos.slice(-1000);
+  motivo='';
+}
 function salvar(){
-  numerar();
+  numerar();anotarMovimentos();
   try{localStorage.setItem(CHAVE,JSON.stringify(db))}
   catch{alert('Não coube no aparelho. Tente cadastrar sem foto e faça uma cópia de segurança.');db=JSON.parse(localStorage.getItem(CHAVE)||'{"produtos":[],"vendas":[]}')}
   desenhar();
@@ -484,9 +524,9 @@ let mesEscolhido='';
 function graficos(){
   const agora=new Date(),meses=[...Array(6)].map((_,k)=>{
     const d=new Date(agora.getFullYear(),agora.getMonth()-5+k,1),id=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-    const v=db.vendas.filter(x=>x.data.startsWith(id));
+    const v=lancamentos().filter(x=>x.data.startsWith(id));
     return{id,nome:d.toLocaleDateString('pt-BR',{month:'short'}).replace('.',''),longo:d.toLocaleDateString('pt-BR',{month:'long'}),
-      vendido:v.reduce((s,x)=>s+x.preco*x.qtd,0),lucro:v.reduce((s,x)=>s+(x.preco-x.custo)*x.qtd,0)};
+      vendido:v.reduce((s,x)=>s+valorDe(x),0),lucro:v.reduce((s,x)=>s+lucroDe(x),0)};
   }).filter(m=>m.vendido>0);
   const max=Math.max(1,...meses.map(m=>Math.max(m.vendido,m.lucro)));
   const atual=meses.find(m=>m.id===mesEscolhido)||meses.at(-1);
@@ -508,20 +548,24 @@ const telas={
       <p>Cadastre o primeiro produto para poder vender.</p>
       <button class="forte grande" data-acao="novo">${ICONES.mais} Cadastrar produto</button></div>${cartaoNota}`;
     const investido=db.produtos.reduce((s,p)=>s+p.custo*p.qtd,0),potencial=db.produtos.reduce((s,p)=>s+p.venda*p.qtd,0);
-    const mes=db.vendas.filter(v=>v.data.startsWith(hoje().slice(0,7)));
-    const soma=l=>l.reduce((s,v)=>s+v.preco*v.qtd,0);
+    const mes=lancamentos().filter(v=>v.data.startsWith(hoje().slice(0,7)));
+    const soma=l=>l.reduce((s,v)=>s+valorDe(v),0),repor=sugestoes().length;
     const avisos=db.produtos.filter(alertas);
-    return `<button class="forte grande" data-acao="escolher">${ICONES.vendas} Vender</button>
-      <button class="linha-produto centro" data-acao="codigos">${ICONES.camera} Venda por código ou foto</button>
-    <div class="cards">${card('Vendido hoje',valorVivo(soma(mes.filter(v=>v.data===hoje()))))}${card('Vendido este mês',valorVivo(soma(mes)))}</div>
+    return `<section class="hoje-topo">
+      <div class="numeros"><span>Vendido hoje</span><b>${valorVivo(soma(mes.filter(v=>v.data===hoje())))}</b>
+        <small>Este mês: ${valorVivo(soma(mes))}</small></div>
+      <div class="atalhos"><button class="principal" data-acao="escolher">${ICONES.sacola} Vender</button>
+        <button data-acao="codigos">${ICONES.camera} Código ou foto</button></div>
+    </section>
     <h2>Precisa de atenção</h2>
     ${avisos.length?`<div class="box">${avisos.slice(0,5).map(p=>`<button class="linha-produto" data-acao="editar" data-id="${p.id}"><b>${esc(p.nome)}</b><span>${alertas(p)}</span></button>`).join('')}
       ${avisos.length>5?`<button class="linha-produto" data-aba="produtos">Mais ${avisos.length-5}: ver em Produtos</button>`:''}</div>`
     :`<div class="vazio ok">${ICONES.certo} Tudo em ordem por aqui.</div>`}
+    ${repor?`<button class="linha-produto centro" data-acao="reposicao">${ICONES.zap} Lista de reposição (${repor})</button>`:''}
     <h2>Seu estoque</h2>
     <div class="destaque"><span>Investido no estoque</span><b>${valorVivo(investido)}</b>
       <div><div><span>Se vender tudo</span><b>${reais(potencial)}</b></div><div><span>Lucro previsto</span><b>${reais(potencial-investido)}</b></div></div></div>
-    <div class="cards">${card('Lucro este mês',reais(mes.reduce((s,v)=>s+(v.preco-v.custo)*v.qtd,0)))}${card('Peças no estoque',db.produtos.reduce((s,p)=>s+p.qtd,0))}</div>
+    <div class="cards">${card('Lucro este mês',reais(mes.reduce((s,v)=>s+lucroDe(v),0)))}${card('Peças no estoque',db.produtos.reduce((s,p)=>s+p.qtd,0))}</div>
     ${graficos()}`;
   },
   produtos(){
@@ -536,6 +580,9 @@ const telas={
   mais(){
     const tema=localStorage.getItem('estoque-tema')||'';
     return `<h2>Mais</h2>${cartaoNota}
+      ${db.produtos.length?opcao('conferir',ICONES.certo,'Conferir prateleira','Contar, comparar e corrigir o estoque')
+        +opcao('reposicao',ICONES.zap,'Lista de reposição','O que comprar, para mandar no WhatsApp'):''}
+      ${opcao('historico',ICONES.fiado,'Histórico do estoque','Entradas, saídas e ajustes')}
       ${db.produtos.length?opcao('etiquetas',ICONES.etiqueta,'Imprimir etiquetas','Com código de barras'):''}
       <div class="box"><h3>Aparência</h3><div class="temas">${[['','Automático'],['claro','Claro'],['escuro','Escuro']].map(([v,n])=>`<button type="button" data-acao="tema" data-id="${v}" aria-pressed="${tema===v}">${n}</button>`).join('')}</div></div>
       <div class="box"><label style="margin:0">Seu nome (aparece no topo)<input id="meu-nome" maxlength="40" value="${esc(nomeDona())}" autocomplete="name"></label></div>
@@ -813,7 +860,7 @@ function vendaPorCodigo(){
       const venda={id:Date.now()+'-'+k,produto:p.id,nome:p.nome,qtd:i.qtd,preco:centavos(i.preco),custo:p.custo,data:hoje(),pag,cliente,...(fatias[k]&&{partes:fatias[k]})};
       db.vendas.push(venda);return venda;
     });
-    j.close();salvar();mostrarComprovante(feitas);oferecerDesfazer(feitas);
+    motivo='Venda';j.close();salvar();mostrarComprovante(feitas);oferecerDesfazer(feitas);
   };
   listar();pagamento=ligarPagamento(form,totalVenda);j.showModal();
 }
@@ -859,15 +906,15 @@ function lerPagamento(e,total){
 }
 // Reparte cada forma entre os produtos da venda, sem perder centavo.
 function repartir(partes,valores){
-  if(!partes)return valores.map(()=>null);
   const total=valores.reduce((a,b)=>a+b,0);let antes=0;
+  if(!partes||!total)return valores.map(()=>null);
   return valores.map(valor=>{
     const depois=antes+valor;
     const parte=Object.fromEntries(Object.entries(partes).map(([p,c])=>[p,Math.round(c*depois/total)-Math.round(c*antes/total)]));
     antes=depois;return parte;
   });
 }
-const partesDe=v=>v.partes||{[v.pag||'']:v.preco*v.qtd};
+const partesDe=v=>v.partes||{[v.pag||'']:valorDe(v)};
 function rotuloPag(vendas){
   if(!vendas.some(v=>v.partes))return vendas[0].pag||'';
   const soma={};vendas.forEach(v=>Object.entries(partesDe(v)).forEach(([p,c])=>soma[p]=(soma[p]||0)+c));
@@ -880,27 +927,42 @@ const zap=texto=>'https://wa.me/?text='+encodeURIComponent(texto);
 // Depois de vender só confirma na tela; a mensagem vai uma vez, no fim do dia.
 function mostrarComprovante(vendas){
   if(!vendas.length)return;
-  const v0=vendas[0],total=vendas.reduce((s,v)=>s+v.preco*v.qtd,0);
+  const v0=vendas[0],total=vendas.reduce((s,v)=>s+valorDe(v),0),desc=vendas.reduce((s,v)=>s+(v.desconto||0),0);
   const j=$('#janela');if(j.open)j.close();
   j.innerHTML=`<div class="centrado"><div class="feito">${ICONES.certo}</div><h2>Venda registrada</h2></div><p class="centrado">${vendas.map(v=>`${v.qtd} × ${esc(v.nome)}`).join('<br>')}</p>
-    <p class="centrado"><b>Total ${reais(total)}</b>${v0.pag?' · '+esc(rotuloPag(vendas)):''}</p>
+    <p class="centrado">${desc?`<span class="info">Desconto ${reais(desc)}</span><br>`:''}<b>Total ${reais(total)}</b>${v0.pag?' · '+esc(rotuloPag(vendas)):''}</p>
+    <a class="botao" target="_blank" rel="noopener" href="${esc(zap(textoComprovante(vendas)))}">${ICONES.zap}&nbsp;Mandar comprovante no WhatsApp</a>
     <div class="rodape"><button type="button" class="forte" data-acao="fechar">Fechar</button></div>`;
   j.showModal();
 }
+// Só vai para o WhatsApp se tocarem no botão.
+function textoComprovante(vendas){
+  const desc=vendas.reduce((s,v)=>s+(v.desconto||0),0);
+  return['*Bella Glow* — comprovante',dataBR(vendas[0].data||hoje()),'',...vendas.map(v=>`${v.qtd} × ${v.nome} — ${reais(v.preco*v.qtd)}`),'',
+    ...(desc?[`Desconto: ${reais(desc)}`]:[]),`*Total: ${reais(vendas.reduce((s,v)=>s+valorDe(v),0))}*`,'Pagamento: '+rotuloPag(vendas),'','Obrigada pela preferência!'].join('\n');
+}
+// Desfaz as vendas e, se foram uma troca, a devolução que veio junto.
+function desfazerVendas(vendas){
+  const ids=new Set(vendas.map(v=>v.id)),grupos=new Set(vendas.map(v=>v.id.split('-')[0]));
+  db.vendas.filter(v=>ids.has(v.id)).forEach(v=>{const p=achar(v.produto);if(p)p.qtd+=v.qtd});
+  (db.devolucoes||[]).filter(d=>grupos.has(d.grupo)).forEach(d=>{const p=achar(d.produto);if(p)p.qtd=Math.max(0,p.qtd+d.qtd)});
+  db.vendas=db.vendas.filter(v=>!ids.has(v.id));
+  if(db.devolucoes)db.devolucoes=db.devolucoes.filter(d=>!grupos.has(d.grupo));
+  motivo='Venda desfeita';
+}
+const temTroca=v=>(db.devolucoes||[]).some(d=>d.venda===v.id);
 // Logo depois de vender, o aviso deixa desfazer (perguntando antes).
 function oferecerDesfazer(vendas){
   aviso('Venda registrada',()=>{
     if(!confirm('Desfazer esta venda?'))return;
-    const ids=new Set(vendas.map(v=>v.id));
-    db.vendas.filter(v=>ids.has(v.id)).forEach(v=>{const p=achar(v.produto);if(p)p.qtd+=v.qtd});
-    db.vendas=db.vendas.filter(v=>!ids.has(v.id));
-    $('#janela').close();salvar();aviso('Venda desfeita');
+    if(vendas.some(temTroca))return alert('Essa venda já teve troca ou devolução e não pode ser desfeita.');
+    desfazerVendas(vendas);$('#janela').close();salvar();aviso('Venda desfeita');
   });
 }
 const HORA_RESUMO=18,ENVIADO='estoque-resumo-enviado';
 function textoDoDia(vendas,dia){
-  const total=vendas.reduce((s,v)=>s+v.preco*v.qtd,0),pecas=vendas.reduce((s,v)=>s+v.qtd,0);
-  const formas=PAGAMENTOS.map(f=>[f,vendas.reduce((s,v)=>s+(partesDe(v)[f]||0),0)]).filter(x=>x[1]>0);
+  const total=vendas.reduce((s,v)=>s+valorDe(v),0),pecas=vendas.reduce((s,v)=>s+v.qtd,0);
+  const formas=PAGAMENTOS.map(f=>[f,vendas.reduce((s,v)=>s+(partesDe(v)[f]||0),0)]).filter(x=>x[1]!==0);
   return['*Bella Glow* — vendas de '+dataBR(dia),'',`*Total vendido: ${reais(total)}*`,pecas===1?'1 peça':pecas+' peças','',...formas.map(([f,c])=>`${f}: ${reais(c)}`)].join('\n');
 }
 // Depois das 18h, se o resumo de hoje ainda não foi enviado, o botão fica em destaque.
@@ -914,17 +976,20 @@ document.addEventListener('click',e=>{const a=e.target.closest('.resumo-zap');if
 function fiados(){
   const c={};
   const de=n=>c[n.toLowerCase()]||={nome:n,deve:0,itens:[]};
-  db.vendas.forEach(v=>{const c=partesDe(v).Fiado;if(c>0){const x=de(v.cliente||'Sem nome');x.deve+=c;x.itens.push({data:v.data,texto:`${v.qtd} × ${v.nome}`,valor:c})}});
+  lancamentos().forEach(v=>{const c=partesDe(v).Fiado;if(c){const x=de(v.cliente||'Sem nome');x.deve+=c;x.itens.push({data:v.data,texto:v.qtd<0?`Devolveu ${-v.qtd} × ${v.nome}`:`${v.qtd} × ${v.nome}`,valor:c})}});
   (db.pagamentos||[]).forEach(p=>{const x=de(p.cliente);x.deve-=p.valor;x.itens.push({data:p.data,texto:'Pagou ('+p.pag+')',valor:-p.valor})});
   return Object.values(c).filter(x=>x.deve!==0).sort((a,b)=>b.deve-a.deve);
 }
 let subVendas='lista',diaFechamento='';
 const linhaValor=(rotulo,v)=>`<div class="par"><span>${rotulo}</span><b>${reais(v)}</b></div>`;
 const telasVendas={
-  lista:()=>`<div class="lista">${[...db.vendas].reverse().map(v=>`<div class="box">
-      <b>${esc(v.nome)}</b><div class="info">${[dataBR(v.data),`${v.qtd} × ${reais(v.preco)}`,rotuloPag([v]),v.cliente,v.vendedora].filter(Boolean).map(esc).join(' · ')}</div>
-      <div>Total ${reais(v.preco*v.qtd)} · <span class="${v.preco<v.custo?'neg':'lucro'}">lucro ${reais((v.preco-v.custo)*v.qtd)}</span></div>
-      <p class="botoes"><button data-acao="comprovante" data-id="${v.id}">Ver venda</button><button class="perigo" data-acao="estornar" data-id="${v.id}">Desfazer venda</button></p></div>`).join('')||vazia(ICONES.vendas,'Nenhuma venda ainda','Quando você vender, a venda aparece aqui.','<button type="button" class="forte" data-acao="escolher">Vender agora</button>')}</div>`,
+  lista:()=>`<div class="lista">${[...db.vendas].reverse().map(v=>{const dev=devolvidas(v);return `<div class="box">
+      <b>${esc(v.nome)}</b><div class="info">${[dataBR(v.data),`${v.qtd} × ${reais(v.preco)}`,v.desconto?'desconto '+reais(v.desconto):'',rotuloPag([v]),v.cliente,v.vendedora].filter(Boolean).map(esc).join(' · ')}</div>
+      <div>Total ${reais(valorDe(v))} · <span class="${lucroDe(v)<0?'neg':'lucro'}">lucro ${reais(lucroDe(v))}</span></div>
+      ${dev?`<span class="tag">Devolvido: ${dev} de ${v.qtd}</span>`:''}
+      <p class="botoes"><button data-acao="comprovante" data-id="${v.id}">Ver venda</button>
+        ${dev<v.qtd?`<button data-acao="devolver" data-id="${v.id}">Troca ou devolução</button>`:''}
+        ${dev?'':`<button class="perigo" data-acao="estornar" data-id="${v.id}">Desfazer venda</button>`}</p></div>`}).join('')||vazia(ICONES.vendas,'Nenhuma venda ainda','Quando você vender, a venda aparece aqui.','<button type="button" class="forte" data-acao="escolher">Vender agora</button>')}</div>`,
   fiado:()=>{
     const l=fiados();
     return `<div class="cards">${card('Total a receber',reais(l.reduce((s,x)=>s+Math.max(0,x.deve),0)))}${card('Clientes devendo',l.filter(x=>x.deve>0).length)}</div>
@@ -935,9 +1000,9 @@ const telasVendas={
           <a class="botao" target="_blank" rel="noopener" href="${esc(zap(`Oi, ${x.nome}! Passando para lembrar do valor em aberto na Bella Glow: ${reais(x.deve)}. Obrigada!`))}">Lembrar no WhatsApp</a></p>`:''}</div>`).join('')||vazia(ICONES.clientes,'Ninguém devendo','Venda no fiado aparece aqui, com o botão para lembrar a cliente.','<button type="button" data-acao="escolher">Registrar uma venda</button>')}</div>`;
   },
   dia:()=>{
-    const dia=diaFechamento||hoje(),v=db.vendas.filter(x=>x.data===dia),pg=(db.pagamentos||[]).filter(x=>x.data===dia);
-    const soma=(l,f)=>l.reduce((s,x)=>s+f(x),0),valor=x=>x.preco*x.qtd;
-    const formas=[...PAGAMENTOS,...(v.some(x=>!x.pag)?['']:[])],daForma=f=>soma(v,x=>partesDe(x)[f]||0);
+    const dia=diaFechamento||hoje(),v=lancamentos().filter(x=>x.data===dia),pg=(db.pagamentos||[]).filter(x=>x.data===dia);
+    const soma=(l,f)=>l.reduce((s,x)=>s+f(x),0),valor=valorDe;
+    const formas=[...PAGAMENTOS,...(v.some(x=>!x.pag&&!x.partes)?['']:[])],daForma=f=>soma(v,x=>partesDe(x)[f]||0);
     const porQuem=Object.entries(v.reduce((o,x)=>(o[x.vendedora||'Loja']=(o[x.vendedora||'Loja']||0)+valor(x),o),{}));
     return `<label>Dia<input type="date" id="dia" value="${dia}"></label>
       <div class="box"><h3>Vendas do dia</h3>${formas.map(f=>linhaValor(f||'Não informado',daForma(f))).join('')}
@@ -980,8 +1045,212 @@ function baixar(nome,texto,tipo){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([texto],{type:tipo}));a.download=nome;a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
+/* ---- Venda rápida: toca nos produtos, cobra e pronto ---- */
+function novaVenda(inicial,troca){
+  const sacola=new Map(),j=$('#janela');
+  j.innerHTML=`<form novalidate><h2>${troca?'Troca: escolha o produto novo':'Nova venda'}</h2>
+    ${troca?`<p class="info">Crédito da troca: <b>${reais(troca.valor)}</b></p>`:''}
+    <section id="v-escolher"><input id="qual" placeholder="Nome ou código" aria-label="Nome ou código" autocomplete="off" enterkeyhint="done">
+      ${troca?'':`<button type="button" class="linha-produto centro" data-acao="codigos">${ICONES.camera} Vários códigos ou foto</button>`}<div id="opcoes" class="lista uma"></div></section>
+    <section id="v-pagar" hidden><div id="v-itens"></div>
+      <button type="button" class="linha-produto centro" id="v-mais">${ICONES.mais} Mais um produto</button>
+      <label style="margin-top:12px">Desconto em reais<input name="desconto" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label>
+      <div class="sugestoes">${[5,10,15].map(n=>`<button type="button" data-desc="${n}">${n}%</button>`).join('')}</div>
+      <p class="total-venda" role="status"></p><div id="v-pagto">${camposPagamento()}</div></section>
+    <p class="neg" id="v-erro" role="alert"></p>
+    <div class="rodape"><button type="button" data-acao="fechar">Cancelar</button><button class="forte" id="v-ok"></button></div></form>`;
+  const f=j.querySelector('form'),e=f.elements,qual=$('#qual'),erro=t=>$('#v-erro').textContent=t||'';
+  let pagando=false,atualizarPagto;
+  const bruto=()=>[...sacola].reduce((s,[,i])=>s+i.qtd*centavos(i.preco),0);
+  const desconto=()=>Math.min(Math.max(0,centavos(e.desconto.value)),bruto());
+  const credito=()=>troca?Math.min(troca.valor,bruto()-desconto()):0;
+  const aPagar=()=>bruto()-desconto()-credito();
+  const por=(id,n)=>{
+    const p=achar(id),i=sacola.get(id)||{qtd:0,preco:(p.venda/100).toFixed(2)};
+    if(n>0&&i.qtd+n>p.qtd)return erro(p.qtd?`Só tem ${p.qtd} de ${p.nome}.`:`${p.nome} está esgotado.`);
+    erro();i.qtd+=n;i.qtd>0?sacola.set(id,i):sacola.delete(id);
+    desenharVenda();
+  };
+  const lista=()=>{
+    const t=qual.value.trim().toLowerCase();
+    const l=db.produtos.filter(p=>p.qtd>0&&textoBusca(p).includes(t)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+    $('#opcoes').innerHTML=l.map(p=>`<button type="button" class="produto" data-por="${p.id}">${imagem(p)}
+      <span class="meio"><b>${esc(p.nome)}</b><small>Cód. ${esc(p.codigo)} · ${p.qtd} un</small></span><strong>${reais(p.venda)}</strong>
+      ${sacola.has(p.id)?`<em>${sacola.get(p.id).qtd}</em>`:''}</button>`).join('')
+      ||vazia(ICONES.lupa,'Nada para vender com esse nome','Só aparecem produtos com estoque.');
+  };
+  const contas=()=>{
+    const n=[...sacola].reduce((s,[,i])=>s+i.qtd,0),c=credito(),sobra=troca?troca.valor-c:0;
+    $('#v-ok').textContent=!pagando?(n?`Cobrar ${n} · ${reais(bruto()-desconto())}`:'Escolha os produtos'):`Concluir ${reais(aPagar())}`;
+    $('#v-ok').disabled=!n;
+    $('.total-venda').innerHTML=`${desconto()?`<span>De ${reais(bruto())}, desconto ${reais(desconto())}</span>`:''}
+      ${c?`<span>Crédito da troca: −${reais(c)}</span>`:''}<b>A pagar ${reais(aPagar())}</b>${sobra?`<span>Devolver para a cliente: ${reais(sobra)}</span>`:''}`;
+    $('#v-pagto').hidden=aPagar()===0;
+    atualizarPagto?.();
+  };
+  const desenharVenda=()=>{
+    if(!sacola.size)pagando=false;
+    $('#v-escolher').hidden=pagando;$('#v-pagar').hidden=!pagando;
+    $('#v-itens').innerHTML=[...sacola].map(([id,i])=>{const p=achar(id);return `<div class="peca venda">
+      <div><b>${esc(p.nome)}</b><label>cada<input data-preco="${id}" type="number" min="0" step="0.01" inputmode="decimal" value="${i.preco}"></label></div>
+      <button type="button" data-n="-1" data-item="${id}" aria-label="Tirar um">−</button><b>${i.qtd}</b>
+      <button type="button" data-n="1" data-item="${id}" aria-label="Mais um">+</button></div>`}).join('');
+    lista();contas();
+  };
+  const passo=sim=>{pagando=sim;desenharVenda();j.scrollTop=0};
+  f.onclick=ev=>{
+    const b=ev.target.closest('button');if(!b)return;
+    if(b.dataset.por){por(b.dataset.por,1);qual.value='';lista()}
+    else if(b.dataset.item)por(b.dataset.item,+b.dataset.n);
+    else if(b.dataset.desc){e.desconto.value=(Math.round(bruto()*b.dataset.desc/100)/100).toFixed(2);contas()}
+    else if(b.id==='v-mais')passo(false);
+  };
+  f.oninput=ev=>{
+    if(ev.target===qual){erro();return lista()}
+    if(ev.target.dataset.preco)sacola.get(ev.target.dataset.preco).preco=ev.target.value;
+    contas();
+  };
+  f.onsubmit=ev=>{
+    ev.preventDefault();
+    const v=qual.value.trim();
+    if(!pagando){
+      // Leitor de código de barras: digita o número e aperta Enter.
+      if(v){const p=porCodigo(v)||(db.produtos.filter(x=>x.qtd>0&&textoBusca(x).includes(v.toLowerCase())).length===1&&db.produtos.find(x=>x.qtd>0&&textoBusca(x).includes(v.toLowerCase())));
+        if(!p)return erro('Toque no produto certo.');qual.value='';return por(p.id,1)}
+      if(sacola.size)passo(true);
+      return;
+    }
+    concluir();
+  };
+  function concluir(){
+    const itens=[...sacola],total=aPagar();
+    const falta=itens.find(([id,i])=>!(achar(id)?.qtd>=i.qtd));
+    if(falta)return erro('O estoque mudou. Confira a sacola.');
+    let pago={pag:'Dinheiro',partes:null};
+    if(total>0){pago=lerPagamento(e,total);if(pago.erro)return erro(pago.erro)}
+    const usado=credito(),formas=total>0?(pago.partes||{[pago.pag]:total}):{};
+    if(usado)formas.Troca=usado;
+    const nomes=Object.keys(formas),partes=nomes.length>1?formas:null,pag=partes?'Dividido':nomes[0]||pago.pag;
+    const fiado=formas.Fiado>0,cliente=fiado?acharCliente(e.cliente.value):'';
+    if(fiado&&!cliente)return erro('Escreva o nome da cliente.');
+    const valores=itens.map(([,i])=>i.qtd*centavos(i.preco)),desc=repartir({d:desconto()},valores);
+    const fatias=repartir(partes,valores.map((x,k)=>x-(desc[k]?.d||0))),grupo=String(Date.now());
+    const feitas=itens.map(([id,i],k)=>{
+      const p=achar(id);p.qtd-=i.qtd;
+      const venda={id:grupo+'-'+k,produto:id,nome:p.nome,qtd:i.qtd,preco:centavos(i.preco),custo:p.custo,data:hoje(),pag,cliente,
+        ...(desc[k]?.d&&{desconto:desc[k].d}),...(fatias[k]&&{partes:fatias[k]}),...(!partes&&pag==='Troca'&&{partes:{Troca:valores[k]-(desc[k]?.d||0)}})};
+      db.vendas.push(venda);return venda;
+    });
+    if(troca){
+      const origem=db.vendas.find(x=>x.id===troca.venda),sobra=troca.valor-usado;
+      const volta=usado?{Troca:usado}:{};
+      if(sobra)volta[partesDe(origem).Fiado>0?'Fiado':'Dinheiro']=sobra;
+      registrarDevolucao(origem,troca.qtd,volta,grupo);
+    }
+    motivo=troca?'Troca':'Venda';j.close();salvar();mostrarComprovante(feitas);oferecerDesfazer(feitas);
+  }
+  atualizarPagto=ligarPagamento(f,aPagar);
+  if(inicial&&achar(inicial)?.qtd>0){por(inicial,1);pagando=true}
+  desenharVenda();if(!j.open)j.showModal();j.scrollTop=0;
+}
+
+/* ---- Troca e devolução ---- */
+const devolvidas=v=>(db.devolucoes||[]).filter(d=>d.venda===v.id).reduce((s,d)=>s-d.qtd,0);
+// Parte do desconto que volta junto com as peças devolvidas.
+const descontoDe=(v,n)=>{const ja=devolvidas(v),d=v.desconto||0;return Math.round(d*(ja+n)/v.qtd)-Math.round(d*ja/v.qtd)};
+const valorDevolver=(v,n)=>v.preco*n-descontoDe(v,n);
+function registrarDevolucao(v,n,formas,grupo){
+  const desc=descontoDe(v,n);
+  (db.devolucoes||=[]).push({id:'d'+Date.now(),venda:v.id,grupo,produto:v.produto,nome:v.nome,qtd:-n,preco:v.preco,custo:v.custo,desconto:-desc,data:hoje(),
+    pag:Object.keys(formas)[0],partes:Object.fromEntries(Object.entries(formas).map(([k,c])=>[k,-c])),cliente:v.cliente});
+  const p=achar(v.produto);if(p)p.qtd+=n;
+}
+
+/* ---- Conferência da prateleira ---- */
+let contagem={}; // o que já foi contado fica guardado até corrigir
+function conferir(){
+  const l=[...db.produtos].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  abrir('Conferir prateleira',`<p class="info">Conte e escreva quantos achou. Quem ficar em branco não muda.</p>
+    <input id="filtro-conf" type="search" placeholder="Procurar" aria-label="Procurar produto">
+    ${l.map(p=>`<label class="par conf" data-busca="${esc(textoBusca(p))}"><span>${esc(p.nome)}<small>No sistema: ${p.qtd} <b data-dif="${p.id}"></b></small></span>
+      <input type="number" min="0" step="1" inputmode="numeric" data-conta-id="${p.id}" value="${contagem[p.id]??''}" placeholder="contei"></label>`).join('')}`,
+    'Corrigir estoque',()=>{
+      const muda=Object.entries(contagem).map(([id,v])=>[achar(id),Math.floor(+v)]).filter(([p,n])=>p&&n>=0&&n!==p.qtd);
+      if(!muda.length){alert(Object.keys(contagem).length?'Tudo o que você contou confere.':'Escreva quantos você contou.');return false}
+      if(!confirm(`Corrigir ${muda.length} produto(s)?\n\n`+muda.slice(0,10).map(([p,n])=>`${p.nome}: ${p.qtd} para ${n}`).join('\n')))return false;
+      muda.forEach(([p,n])=>p.qtd=n);contagem={};motivo='Conferência';aviso(muda.length+' produto(s) corrigidos');
+    });
+  const f=$('#janela form');
+  const diferencas=()=>f.querySelectorAll('[data-conta-id]').forEach(i=>{
+    const p=achar(i.dataset.contaId),d=i.value===''?null:+i.value-p.qtd,b=f.querySelector(`[data-dif="${p.id}"]`);
+    b.textContent=d===null?'':d===0?'· confere':d>0?`· sobram ${d}`:`· faltam ${-d}`;b.className=d?'neg':'lucro';
+  });
+  f.oninput=ev=>{
+    const i=ev.target;
+    if(i.id==='filtro-conf')return f.querySelectorAll('.conf').forEach(x=>x.hidden=!x.dataset.busca.includes(i.value.trim().toLowerCase()));
+    if(i.dataset.contaId){i.value===''?delete contagem[i.dataset.contaId]:contagem[i.dataset.contaId]=i.value;diferencas()}
+  };
+  $('#filtro-conf').onkeydown=ev=>{if(ev.key==='Enter')ev.preventDefault()};
+  diferencas();
+}
+const linhaMovimento=m=>`<div class="par"><span>${esc(m.nome)}<small>${new Date(m.quando).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${esc(m.tipo)} · ficou ${m.fica}</small></span>
+  <b class="${m.delta<0?'neg':'lucro'}">${m.delta>0?'+':''}${m.delta}</b></div>`;
+function historico(){
+  const j=$('#janela'),todos=[...(db.movimentos||[])].reverse();
+  j.innerHTML=`<h2>Histórico do estoque</h2>${todos.length?'<input id="filtro-hist" type="search" placeholder="Procurar produto" aria-label="Procurar produto">':''}<div id="movs"></div>
+    <div class="rodape"><button type="button" data-acao="fechar">Fechar</button></div>`;
+  const listar=()=>{
+    const t=($('#filtro-hist')?.value||'').toLowerCase();
+    $('#movs').innerHTML=todos.filter(m=>m.nome.toLowerCase().includes(t)).slice(0,200).map(linhaMovimento).join('')
+      ||vazia(ICONES.fiado,'Nada por aqui ainda','As entradas, saídas e ajustes aparecem a partir de agora.');
+  };
+  if(todos.length)$('#filtro-hist').oninput=listar;
+  listar();j.showModal();
+}
+
+/* ---- Lista de reposição ---- */
+// Sugere o que acabou, está no mínimo ou vendeu nos últimos 30 dias mais do que sobrou.
+function sugestoes(){
+  const limite=new Date(Date.now()-30*864e5).toISOString().slice(0,10),saiu={};
+  lancamentos().forEach(v=>{if(v.data>=limite)saiu[v.produto]=(saiu[v.produto]||0)+v.qtd});
+  return db.produtos.filter(p=>p.qtd<=p.minimo||p.qtd<(saiu[p.id]||0))
+    .map(p=>({p,vendeu:saiu[p.id]||0,qtd:Math.max(1,Math.max(saiu[p.id]||0,p.minimo*2,2)-p.qtd)}))
+    .sort((a,b)=>a.p.qtd-b.p.qtd||b.vendeu-a.vendeu);
+}
+function reposicao(){
+  const l=sugestoes(),j=$('#janela');
+  j.innerHTML=`<h2>Lista de reposição</h2>${l.length?`<p class="info">Mude as quantidades. Zero tira da lista.</p>
+    ${l.map((i,k)=>`<label class="par"><span>${esc(i.p.nome)}<small>Tem ${i.p.qtd} · vendeu ${i.vendeu} em 30 dias</small></span><input type="number" min="0" step="1" inputmode="numeric" data-k="${k}" value="${i.qtd}"></label>`).join('')}
+    <a class="resumo-zap" id="mandar-lista" target="_blank" rel="noopener">${ICONES.zap} Mandar no WhatsApp</a>`
+    :vazia(ICONES.certo,'Nada para repor','Quando um produto estiver acabando, ele aparece aqui.')}
+    <div class="rodape"><button type="button" data-acao="fechar">Fechar</button></div>`;
+  const montar=()=>{
+    const itens=[...j.querySelectorAll('[data-k]')].filter(x=>+x.value>0).map(x=>{const{p}=l[x.dataset.k];return `• ${Math.floor(+x.value)} × ${p.nome}${p.detalhe?' ('+p.detalhe+')':''}`});
+    const a=$('#mandar-lista');if(a){a.href=zap(['*Lista de reposição — Bella Glow*','',...itens].join('\n'));a.hidden=!itens.length}
+  };
+  j.oninput=montar;montar();j.showModal();
+}
+
 const acoes={
   sub(id){subVendas=id;desenhar()},
+  conferir:()=>conferir(),historico:()=>historico(),reposicao:()=>reposicao(),
+  devolver(id){
+    const v=db.vendas.find(x=>x.id===id),resta=v.qtd-devolvidas(v),fiado=partesDe(v).Fiado>0;
+    const opcoes=[...(fiado?[['Fiado','Tirar do fiado']]:[]),['Troca','Trocar por outro produto'],['Dinheiro','Devolver em dinheiro'],['Pix','Devolver por Pix'],['Cartão','Estornar no cartão']];
+    abrir('Troca ou devolução',`<p><b>${esc(v.nome)}</b><br><span class="info">Vendido em ${dataBR(v.data)}</span></p>
+      ${inteiro('Quantas voltaram','n',1,1,`max="${resta}"`)}
+      <label>O que fazer<select name="como">${opcoes.map(([x,t])=>`<option value="${x}">${t}</option>`).join('')}</select></label>
+      <p class="info" id="vale"></p>`,'Confirmar',f=>{
+      const n=+f.get('n'),como=f.get('como');
+      if(!(n>=1&&n<=resta)){alert(`Dá para devolver de 1 a ${resta}.`);return false}
+      const valor=valorDevolver(v,n);
+      if(como==='Troca'){novaVenda(null,{venda:v.id,qtd:n,valor});return false}
+      if(!confirm(`Devolver ${n} × ${v.nome} (${reais(valor)})? O produto volta para o estoque.`))return false;
+      registrarDevolucao(v,n,{[como]:valor});motivo='Devolução';aviso('Devolução registrada');
+    });
+    const form=$('#janela form'),mostrar=()=>$('#vale').textContent=`Vale ${reais(valorDevolver(v,Math.min(resta,Math.max(1,+form.elements.n.value||1))))}`;
+    form.addEventListener('input',mostrar);mostrar();
+  },
   ver(id){
     const p=achar(id);if(!p)return;
     const j=$('#janela'),lucro=p.venda-p.custo;
@@ -1022,20 +1291,7 @@ const acoes={
   sair:()=>sair(),
   novo:()=>formProduto(),
   nota:()=>importarNota(),
-  escolher(){
-    const j=$('#janela');
-    j.innerHTML=`<h2>O que vendeu?</h2><input type="search" id="qual" placeholder="Nome ou código" aria-label="Nome ou código">
-      <button type="button" class="linha-produto centro" data-acao="codigos">${ICONES.camera} Vários códigos ou foto</button>
-      <div id="opcoes"></div><div class="rodape"><button type="button" data-acao="fechar">Cancelar</button></div>`;
-    const listar=()=>{
-      const t=$('#qual').value.toLowerCase();
-      const l=db.produtos.filter(p=>p.qtd>0&&textoBusca(p).includes(t)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
-      $('#opcoes').innerHTML=`<div class="lista" style="grid-template-columns:minmax(0,1fr)">`+(l.map(p=>`<button type="button" class="produto" data-acao="vender" data-id="${p.id}">${imagem(p)}
-        <span class="meio"><b>${esc(p.nome)}</b><small>${esc(['Cód. '+p.codigo,p.detalhe,p.qtd+' un'].filter(Boolean).join(' · '))}</small></span><strong>${reais(p.venda)}</strong></button>`).join('')
-        ||vazia(ICONES.lupa,'Nada para vender com esse nome','Só aparecem produtos com estoque.'))+'</div>';
-    };
-    $('#qual').oninput=listar;listar();j.showModal();
-  },
+  escolher:()=>novaVenda(),
   async buscarfoto(){
     const f=$('#janela form'),ean=f.elements.ean.value.trim();
     if(!eanValido(ean))return alert('Escreva o código de barras (os números embaixo das barras).');
@@ -1049,23 +1305,11 @@ const acoes={
     if(!confirm('Excluir este produto? As vendas antigas continuam no histórico.'))return;
     const apagado=achar(id);if(!apagado)return;
     db.produtos=db.produtos.filter(p=>p.id!==id);$('#janela').close();salvar();
-    aviso('Produto excluído',()=>{if(!achar(id)){db.produtos.push(apagado);salvar();aviso('Produto de volta')}});
+    aviso('Produto excluído',()=>{if(!achar(id)){db.produtos.push(apagado);motivo='Exclusão desfeita';salvar();aviso('Produto de volta')}});
   },
   vender(id){
-    const p=achar(id);if(!p.qtd)return alert('Este produto está esgotado.');
-    abrir('Vendi: '+esc(p.nome),`<div class="dupla">${inteiro('Quantidade','qtd',1,1,`max="${p.qtd}"`)}${dinheiro('Preço de cada','preco',p.venda)}</div>${camposPagamento()}`,'Registrar venda',f=>{
-      const qtd=+f.get('qtd'),total=qtd*centavos(f.get('preco')),{erro,pag,partes}=lerPagamento($('#janela form').elements,total);
-      if(erro){alert(erro);return false}
-      const fiado=pag==='Fiado'||partes?.Fiado>0,cliente=fiado?acharCliente(f.get('cliente')):'';
-      if(fiado&&!cliente){alert('Escreva o nome da cliente.');return false}
-      const atual=achar(id);
-      if(!atual||qtd>atual.qtd){alert(atual?`Agora só tem ${atual.qtd} no estoque.`:'Esse produto foi apagado.');return false}
-      atual.qtd-=qtd;
-      const venda={id:String(Date.now()),produto:p.id,nome:p.nome,qtd,preco:centavos(f.get('preco')),custo:p.custo,data:hoje(),pag,cliente,...(partes&&{partes})};
-      db.vendas.push(venda);setTimeout(()=>{mostrarComprovante([venda]);oferecerDesfazer([venda])});
-    });
-    const form=$('#janela form');
-    ligarPagamento(form,()=>(+form.elements.qtd.value||0)*centavos(form.elements.preco.value));
+    if(!achar(id)?.qtd)return alert('Este produto está esgotado.');
+    novaVenda(id);
   },
   comprar(id){
     const p=achar(id);
@@ -1073,14 +1317,15 @@ const acoes={
       const qtd=+f.get('qtd'),custo=centavos(f.get('custo')),p=achar(id);
       if(!p){alert('Esse produto foi apagado.');return}
       p.custo=Math.round((p.custo*p.qtd+custo*qtd)/(p.qtd+qtd));p.qtd+=qtd; // custo médio
+      motivo='Compra';
       aviso('Estoque atualizado');
     });
   },
   estornar(id){
     const v=db.vendas.find(x=>x.id===id);
     if(!confirm('Desfazer a venda de '+v.nome+'?'))return;
-    const p=achar(v.produto);if(p)p.qtd+=v.qtd;
-    db.vendas=db.vendas.filter(x=>x!==v);salvar();
+    if(temTroca(v))return alert('Essa venda já teve troca ou devolução e não pode ser desfeita.');
+    desfazerVendas([v]);salvar();
   },
   baixar:()=>baixar(`estoque-${hoje()}.json`,JSON.stringify(db),'application/json'),
   excel(){
@@ -1116,7 +1361,7 @@ document.addEventListener('change',async e=>{
   try{
     const novo=JSON.parse(await e.target.files[0].text());
     if(!Array.isArray(novo.produtos)||!Array.isArray(novo.vendas))throw 0;
-    if(confirm('Trocar os dados atuais pelos da cópia?')){db=novo;salvar();alert('Cópia restaurada.')}
+    if(confirm('Trocar os dados atuais pelos da cópia?')){db=novo;motivo='Cópia restaurada';salvar();alert('Cópia restaurada.')}
   }catch{alert('Esse arquivo não é uma cópia do estoque.')}
 });
 
@@ -1215,6 +1460,7 @@ function revisarNota(nota){
         total++;
       });
       if(!total){alert('Marque pelo menos um produto.');return false}
+      motivo='Nota fiscal';
       if(nota.chave)db.notas=[...new Set([...(db.notas||[]),nota.chave])];
       aviso(total+' produto(s) adicionados');
     });
@@ -1334,10 +1580,10 @@ async function trazerVendas(){
   novas.forEach(v=>{
     const p=achar(v.produto);if(p)p.qtd=Math.max(0,p.qtd-v.qtd);
     const d=new Date(v.criado_em),data=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
-    db.vendas.push({id:v.id,produto:v.produto,nome:v.nome,qtd:v.qtd,preco:v.preco,custo:v.custo,data,vendedora:v.vendedora,pedido:v.pedido,...(v.partes&&{partes:v.partes}),pag:v.pag,cliente:v.cliente?acharCliente(v.cliente):''});
+    db.vendas.push({id:v.id,produto:v.produto,nome:v.nome,qtd:v.qtd,preco:v.preco,custo:v.custo,data,vendedora:v.vendedora,pedido:v.pedido,...(v.desconto>0&&{desconto:v.desconto}),...(v.partes&&{partes:v.partes}),pag:v.pag,cliente:v.cliente?acharCliente(v.cliente):''});
   });
   db.aplicadas=[...ja,...novas.map(v=>v.id)];
-  salvar();aviso(novas.length===1?'Chegou 1 venda da vendedora':`Chegaram ${novas.length} vendas da vendedora`);
+  motivo='Venda da vendedora';salvar();aviso(novas.length===1?'Chegou 1 venda da vendedora':`Chegaram ${novas.length} vendas da vendedora`);
 }
 async function enviar(){
   if(enviando||!sessao())return;
@@ -1389,7 +1635,9 @@ if(ONLINE){
    Venda rápida: o leitor de código de barras USB digita o número e aperta Enter.
    Precisa de internet, e não recebe custo nem lucro. */
 let painel=null,sacola={},pedido=null,registrando=false,pagamentoPainel;
-const totalSacola=()=>painel?Object.entries(sacola).reduce((s,[id,q])=>s+(noPainel(id)?.venda||0)*q,0):0;
+const brutoSacola=()=>painel?Object.entries(sacola).reduce((s,[id,q])=>s+(noPainel(id)?.venda||0)*q,0):0;
+const descontoSacola=()=>painel?.desconto?Math.min(Math.max(0,centavos($('#pagto')?.elements.desconto.value)),brutoSacola()):0;
+const totalSacola=()=>brutoSacola()-descontoSacola();
 const noPainel=id=>painel.produtos.find(p=>p.id===id);
 function entrarVendedora(){
   $('#entrada').hidden=true;$('#app').hidden=false;document.body.classList.add('vendedora');
@@ -1404,7 +1652,7 @@ function entrarVendedora(){
     </section>
     <aside class="caixa">
       <div class="box carrinho"><h2>${ICONES.sacola} Sacola</h2><p id="erro-venda" class="neg" role="alert"></p><div id="sacola"></div>
-        <form id="pagto" hidden>${camposPagamento()}<button class="forte grande" id="finalizar"></button></form></div>
+        <form id="pagto" hidden><label class="so-desconto" hidden>Desconto em reais<input name="desconto" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label>${camposPagamento()}<button class="forte grande" id="finalizar"></button></form></div>
       <div class="destaque resumo"><span>Minhas vendas de hoje</span><b id="total-dia">R$ 0,00</b><small id="qtd-dia"></small></div>
       <div id="resumo-dia"></div>
       <div id="hoje"></div>
@@ -1425,6 +1673,7 @@ function entrarVendedora(){
   $('#achou').onclick=e=>{const b=e.target.closest('[data-por]');if(b){voar(b);porNaSacola(b.dataset.por,1)}};
   $('#sacola').onclick=e=>{const b=e.target.closest('button');if(b)porNaSacola(b.dataset.id,+b.dataset.n)};
   pagamentoPainel=ligarPagamento($('#pagto'),totalSacola);
+  $('#pagto').elements.desconto.oninput=()=>$('#finalizar').textContent=`Cobrar ${reais(totalSacola())}`;
   $('#pagto').onsubmit=e=>{e.preventDefault();finalizar()};
   desenharPainel();bip.focus();atualizarPainel();
 }
@@ -1477,12 +1726,12 @@ function desenharPainel(){
       <button type="button" data-id="${esc(p.id)}" data-n="-1" aria-label="Tirar um">−</button><b>${q}</b>
       <button type="button" data-id="${esc(p.id)}" data-n="1" aria-label="Mais um">+</button></div>`).join('')}</div>`
     :vazia(ICONES.sacola,'Sacola vazia','Toque em um produto ou passe o leitor.');
-  $('#pagto .op-dividir').hidden=!painel.divide;$('#pagto').hidden=!itens.length;$('#finalizar').textContent=`Cobrar ${reais(total)}`;$('#finalizar').disabled=registrando;pagamentoPainel?.();
-  const soma=painel.vendas.reduce((s,v)=>s+v.preco*v.qtd,0);
+  $('#pagto .op-dividir').hidden=!painel.divide;$('#pagto').hidden=!itens.length;$('.so-desconto').hidden=!painel.desconto;$('#finalizar').textContent=`Cobrar ${reais(total-descontoSacola())}`;$('#finalizar').disabled=registrando;pagamentoPainel?.();
+  const soma=painel.vendas.reduce((s,v)=>s+valorDe(v),0);
   const pecas=painel.vendas.reduce((s,v)=>s+v.qtd,0);
   $('#total-dia').textContent=reais(soma);$('#qtd-dia').textContent=pecas===1?'1 peça vendida':pecas+' peças vendidas';
   $('#resumo-dia').innerHTML=botaoResumo(painel.vendas,hoje());
-  $('#hoje').innerHTML=painel.vendas.length?`<div class="box">${painel.vendas.map(v=>`<div class="par"><span>${v.qtd} × ${esc(v.nome)}${v.pag?`<small>${esc([rotuloPag([v]),v.cliente].filter(Boolean).join(' · '))}</small>`:''}</span><b>${reais(v.preco*v.qtd)}</b></div>`).join('')}</div>`:'';
+  $('#hoje').innerHTML=painel.vendas.length?`<div class="box">${painel.vendas.map(v=>`<div class="par"><span>${v.qtd} × ${esc(v.nome)}${v.pag?`<small>${esc([rotuloPag([v]),v.cliente].filter(Boolean).join(' · '))}</small>`:''}</span><b>${reais(valorDe(v))}</b></div>`).join('')}</div>`:'';
   desenharGrade();
 }
 // A vendedora cadastra sem custo: quem completa o custo é a dona.
@@ -1536,12 +1785,13 @@ async function finalizar(){
   if(erro)return $('#erro-venda').textContent=erro;
   const fiado=pag==='Fiado'||partes?.Fiado>0,cliente=fiado?nomeLimpo(f.cliente.value):'';
   if(fiado&&!cliente){$('#erro-venda').textContent='Escreva o nome da cliente.';return f.cliente.focus()}
-  const fatias=repartir(partes,itens.map(i=>noPainel(i.id).venda*i.qtd));
-  const comprovante=itens.map((i,k)=>({nome:noPainel(i.id).nome,preco:noPainel(i.id).venda,qtd:i.qtd,pag,cliente,partes:fatias[k]}));
+  const desconto=descontoSacola(),valores=itens.map(i=>noPainel(i.id).venda*i.qtd),descs=repartir({d:desconto},valores);
+  const fatias=repartir(partes,valores.map((x,k)=>x-(descs[k]?.d||0)));
+  const comprovante=itens.map((i,k)=>({nome:noPainel(i.id).nome,preco:noPainel(i.id).venda,qtd:i.qtd,pag,cliente,desconto:descs[k]?.d||0,...(fatias[k]&&{partes:fatias[k]})}));
   let feito=false;
   registrando=true;pedido||=crypto.randomUUID();$('#erro-venda').textContent='';$('#finalizar').disabled=true;
   try{
-    painel=await api('rpc/registrar_venda',{method:'POST',body:JSON.stringify({pedido,itens,pag,cliente,...(partes&&{partes})})});
+    painel=await api('rpc/registrar_venda',{method:'POST',body:JSON.stringify({pedido,itens,pag,cliente,...(partes&&{partes}),...(desconto&&{desconto})})});
     sacola={};pedido=null;feito=true;$('#pagto').reset();
   }catch(e){
     // Recusada pelo banco (ex.: sem estoque): pode mexer na venda. Sem resposta: repetir o mesmo pedido.
