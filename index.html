@@ -1135,7 +1135,7 @@ function novaVenda(inicial,troca){
   const passo=sim=>{pagando=sim;desenharVenda();j.scrollTop=0};
   f.onclick=ev=>{
     const b=ev.target.closest('button');if(!b)return;
-    if(b.dataset.por){por(b.dataset.por,1);qual.value='';lista()}
+    if(b.dataset.por){voar(b,$('#v-ok'));por(b.dataset.por,1);qual.value='';lista()}
     else if(b.dataset.item)por(b.dataset.item,+b.dataset.n);
     else if(b.dataset.desc){e.desconto.value=(Math.round(bruto()*b.dataset.desc/100)/100).toFixed(2);contas()}
     else if(b.id==='v-mais')passo(false);
@@ -1345,45 +1345,38 @@ function caixaDoDia(dia,vendas,fiado){
     ${saidas.length?`<div class="box"><h3>Saídas do dia</h3>${saidas.map(d=>`<div class="par"><span>${esc(d.descricao)}<small>${d.tipo==='sangria'?'Sangria':'Despesa'} · ${d.forma==='Dinheiro'?'da gaveta':'fora da gaveta'}</small></span><b>${reais(d.valor)}</b><button data-acao="apagarsaida" data-id="${d.id}" aria-label="Apagar ${esc(d.descricao)}">×</button></div>`).join('')}</div>`:''}`;
 }
 
-/* ---- Relatório do dia em PDF (feito no próprio aparelho, funciona sem internet) ---- */
-// Larguras da fonte Helvetica para alinhar os valores à direita.
-function larguraTexto(t,tam,negrito){
-  let w=0;
-  for(const c of t.normalize('NFD').replace(/[\u0300-\u036f]/g,''))
-    w+=/[0-9$_]/.test(c)?556:c===' '||c==='.'||c===','||c===':'?278:c==='-'?333:/[ijl|'I]/.test(c)?(negrito?278:240):/[frt()]/.test(c)?333:/[mMW]/.test(c)?850:/[A-HJ-LN-VX-Z]/.test(c)?690:540;
-  return w*tam/1000;
-}
+/* ---- Relatório do dia em PDF, folha A4 (feito no próprio aparelho, funciona sem internet) ---- */
+const VINHO='#7a1038',ROSA='#c2255c',CLARO='#ffe3ee',OURO='#b8892f',TINTA='#3f0f29',SUAVE='#6b4558',RISCO='#efd3de';
+const FONTES={normal:['F1','400','Helvetica, Arial'],negrito:['F2','700','Helvetica, Arial'],serifa:['F3','700','"Times New Roman", Times']};
 function montarPDF(paginas,logo){
   const bytes=t=>Uint8Array.from(t,c=>c.charCodeAt(0)&255),partes=[],posicoes=[];let tamanho=0;
   const por=x=>{const b=typeof x==='string'?bytes(x):x;partes.push(b);tamanho+=b.length};
   const obj=(n,corpo,fluxo)=>{posicoes[n]=tamanho;por(`${n} 0 obj\n${corpo}\n`);if(fluxo!==undefined){por('stream\n');por(fluxo);por('\nendstream\n')}por('endobj\n')};
-  const total=5+paginas.length*2,ids=paginas.map((_,i)=>6+i*2);
+  const fixos=logo?6:5,total=fixos+paginas.length*2,ids=paginas.map((_,i)=>fixos+1+i*2);
   por('%PDF-1.4\n');
   obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
   obj(2,`<< /Type /Pages /Kids [${ids.map(i=>i+' 0 R').join(' ')}] /Count ${paginas.length} >>`);
-  obj(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
-  obj(4,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
-  obj(5,`<< /Type /XObject /Subtype /Image /Width ${logo.w} /Height ${logo.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${logo.dados.length} >>`,logo.dados);
+  ['Helvetica','Helvetica-Bold','Times-Bold'].forEach((f,i)=>obj(3+i,`<< /Type /Font /Subtype /Type1 /BaseFont /${f} /Encoding /WinAnsiEncoding >>`));
+  if(logo)obj(6,`<< /Type /XObject /Subtype /Image /Width ${logo.w} /Height ${logo.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${logo.dados.length} >>`,logo.dados);
   paginas.forEach((c,i)=>{
-    const fluxo=bytes(c);
-    obj(ids[i],`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << /L 5 0 R >> >> /Contents ${ids[i]+1} 0 R >>`);
+    const fluxo=bytes('1 0 0 1 0 842 cm\n'+c);
+    obj(ids[i],`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >>${logo?' /XObject << /L 6 0 R >>':''} >> /Contents ${ids[i]+1} 0 R >>`);
     obj(ids[i]+1,`<< /Length ${fluxo.length} >>`,fluxo);
   });
   const xref=tamanho;
   por(`xref\n0 ${total+1}\n0000000000 65535 f \n${posicoes.slice(1).map(x=>String(x).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<< /Size ${total+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
   return new Blob(partes,{type:'application/pdf'});
 }
-const VINHO='#7a1038',ROSA='#c2255c',CLARO='#ffe3ee',OURO='#b8892f',TINTA='#3f0f29',SUAVE='#76485f';
-// A logo dourada vai sobre o mesmo vinho do cabeçalho.
+// A logo dourada vai sobre o mesmo vinho do cabeçalho. Devolve null se ela não abrir.
 function logoJPEG(){
-  return new Promise((ok,falha)=>{
+  return new Promise(ok=>{
     const i=new Image();
     i.onload=()=>{
       const c=document.createElement('canvas');c.width=i.width;c.height=i.height;
       const g=c.getContext('2d');g.fillStyle=VINHO;g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0);
       ok({w:c.width,h:c.height,dados:Uint8Array.from(atob(c.toDataURL('image/jpeg',.92).split(',')[1]),x=>x.charCodeAt(0))});
     };
-    i.onerror=falha;i.src='marca.png';
+    i.onerror=()=>ok(null);i.src='marca.png';
   });
 }
 async function relatorioPDF(dia){
@@ -1391,92 +1384,151 @@ async function relatorioPDF(dia){
   const vendas=lancamentos().filter(v=>v.data===dia),pagos=(db.pagamentos||[]).filter(x=>x.data===dia),saidas=(db.despesas||[]).filter(d=>d.data===dia);
   const soma=(l,f)=>l.reduce((s,x)=>s+f(x),0);
   const paginas=[];let c='',y=0;
+  const MARGEM=36,DIREITA=559,TODA=523,FIM=800;
   const cor=h=>[1,3,5].map(i=>(parseInt(h.substr(i,2),16)/255).toFixed(3)).join(' ');
-  const caixa=(x,yy,w,h,tom)=>{c+=`${cor(tom)} rg ${x} ${yy} ${w} ${h} re f\n`};
-  const texto=(x,yy,t,{tam=10,negrito=false,tom=TINTA,direita=false}={})=>{
-    t=String(t).replace(/\u00a0/g,' ').replace(/[—–−]/g,'-').replace(/×/g,'x').replace(/[^\x20-\xff]/g,'');
-    if(direita)x-=larguraTexto(t,tam,negrito);
-    c+=`BT /${negrito?'F2':'F1'} ${tam} Tf ${cor(tom)} rg ${x.toFixed(1)} ${yy} Td (${t.replace(/[\\()]/g,'\\$&')}) Tj ET\n`;
+  const n=v=>+v.toFixed(2);
+  // y é contado de cima para baixo.
+  const caixa=(x,t,w,h,tom)=>{c+=`${cor(tom)} rg ${n(x)} ${n(-(t+h))} ${n(w)} ${n(h)} re f\n`};
+  const borda=(x,t,w,h,tom)=>{c+=`${cor(tom)} RG .8 w ${n(x)} ${n(-(t+h))} ${n(w)} ${n(h)} re S\n`};
+  const limpa=t=>String(t).replace(/\u00a0/g,' ').replace(/[—–−]/g,'-').replace(/×/g,'x').replace(/[^\x20-\xff]/g,'');
+  const regua=document.createElement('canvas').getContext('2d');
+  const largura=(t,tam,fonte='normal')=>{const [,peso,familia]=FONTES[fonte];regua.font=`${peso} ${tam}px ${familia}`;return regua.measureText(t).width};
+  const texto=(x,t,escrito,{tam=10,fonte='normal',tom=TINTA,lado=''}={})=>{
+    const v=limpa(escrito);
+    if(lado)x-=largura(v,tam,fonte)/(lado==='centro'?2:1);
+    c+=`BT /${FONTES[fonte][0]} ${tam} Tf ${cor(tom)} rg ${n(x)} ${n(-t)} Td (${v.replace(/[\\()]/g,'\\$&')}) Tj ET\n`;
   };
-  const corta=(t,max,tam=10)=>{let x=String(t);while(x.length>3&&larguraTexto(x,tam)>max)x=x.slice(0,-4)+'...';return x};
+  // Quebra o texto em quantas linhas precisar, sem cortar nada (no máximo 6).
+  const linhas=(t,max,tam=10,fonte='normal')=>{
+    const l=[''];
+    for(let p of limpa(t).split(/\s+/).filter(Boolean)){
+      const junto=(l.at(-1)+' '+p).trim();
+      if(largura(junto,tam,fonte)<=max){l[l.length-1]=junto;continue}
+      if(l.at(-1))l.push('');
+      while(largura(p,tam,fonte)>max){let k=p.length-1;while(k>1&&largura(p.slice(0,k),tam,fonte)>max)k--;l[l.length-1]=p.slice(0,k);p=p.slice(k);l.push('')}
+      l[l.length-1]=p;
+    }
+    if(l.length>6){l.length=6;l[5]+='...'}
+    return l;
+  };
+
+  const quando=new Date(dia+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long'});
   const novaPagina=()=>{
     if(c)paginas.push(c);c='';
-    const alto=paginas.length?52:118;
-    caixa(0,842-alto,595,alto,VINHO);caixa(0,842-alto-4,595,4,OURO);
-    const lw=paginas.length?36:82,lh=lw*logo.h/logo.w;
-    c+=`q ${lw} 0 0 ${lh.toFixed(1)} 40 ${(842-alto+(alto-lh)/2).toFixed(1)} cm /L Do Q\n`;
-    if(paginas.length){texto(90,810,'Relatório do dia '+dataBR(dia),{tam:12,negrito:true,tom:'#ffffff'});y=756}
-    else{
-      texto(142,788,'Bella Glow',{tam:26,negrito:true,tom:'#ffffff'});
-      texto(142,769,'Joias e Cosméticos',{tam:11,tom:'#f7b6ce'});
-      texto(142,744,'Relatório do dia',{tam:14,negrito:true,tom:'#ffffff'});
-      texto(555,788,dataBR(dia),{tam:18,negrito:true,tom:'#ffffff',direita:true});
-      texto(555,769,new Date(dia+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long'}),{tam:11,tom:'#f7b6ce',direita:true});
-      y=678;
-    }
-  };
-  const cabe=h=>{if(y-h<60)novaPagina()};
-  const titulo=(t,precisa=60)=>{cabe(precisa);y-=14;texto(40,y,t,{tam:13,negrito:true,tom:ROSA});c+=`${cor(OURO)} RG 0.8 w 40 ${y-7} m 555 ${y-7} l S\n`;y-=24};
-  const linha=(rotulo,valor,{forte=false,zebra=false}={})=>{
-    cabe(18);if(zebra||forte)caixa(40,y-5,515,18,forte?CLARO:'#fdf3f7');
-    texto(48,y,rotulo,{negrito:forte});texto(547,y,valor,{negrito:forte,direita:true});y-=18;
+    caixa(0,0,595,76,VINHO);caixa(0,76,595,3,OURO);
+    if(logo){const h=52,w=h*logo.w/logo.h;c+=`q ${n(w)} 0 0 ${h} ${MARGEM} ${-(12+h)} cm /L Do Q\n`}
+    texto(104,40,'Bella Glow',{tam:24,fonte:'serifa',tom:'#ffffff'});
+    texto(104,56,'Relatório do dia',{tam:11,tom:'#ffd6e4'});
+    texto(DIREITA,40,dataBR(dia),{tam:18,fonte:'negrito',tom:'#ffffff',lado:'direita'});
+    texto(DIREITA,56,quando[0].toUpperCase()+quando.slice(1),{tam:11,tom:'#ffd6e4',lado:'direita'});
+    y=94;
   };
   novaPagina();
 
-  const feitas=vendas.filter(v=>v.qtd>0),total=soma(vendas,valorDe),pecas=soma(vendas,v=>v.qtd);
-  const atendimentos=new Set(feitas.map(v=>v.pedido||v.id)).size;
-  [['Total vendido',reais(total)],['Vendas feitas',String(atendimentos)],['Peças que saíram',String(pecas)]].forEach(([r,v],i)=>{
-    const x=40+i*175;caixa(x,y-30,165,58,CLARO);caixa(x,y-30,4,58,ROSA);
-    texto(x+16,y+11,r,{tam:9,tom:SUAVE});texto(x+16,y-14,v,{tam:18,negrito:true,tom:VINHO});
+  // Contas do dia
+  const feitas=vendas.filter(v=>v.qtd>0),total=soma(vendas,valorDe),atendimentos=new Set(feitas.map(v=>v.pedido||v.id)).size;
+  const porForma={};vendas.forEach(v=>Object.entries(partesDe(v)).forEach(([f,v2])=>porForma[f]=(porForma[f]||0)+v2));
+  const k=db.caixas?.[dia]||{},emDinheiro=porForma.Dinheiro||0,recebido=soma(pagos.filter(x=>x.pag==='Dinheiro'),x=>x.valor),gaveta=soma(saidas.filter(d=>d.forma==='Dinheiro'),d=>d.valor);
+  const esperado=(k.abertura||0)+emDinheiro+recebido-gaveta,dif=k.contado==null?null:k.contado-esperado;
+  const [status,fundo,letra]=dif===null?['Não contado','#ececec','#4a4a4a']:dif===0?['Conferido','#dff2e7','#14603b']:dif>0?['Sobrou '+reais(dif),'#fff0bf','#634700']:['Faltou '+reais(-dif),'#fbe0de','#8f1d17'];
+
+  // Quatro cartões
+  const lc=(TODA-24)/4;
+  [['Total vendido',reais(total)],['Vendas feitas',String(atendimentos)],['Ticket médio',atendimentos?reais(Math.round(total/atendimentos)):'-'],['Caixa',status]].forEach(([rotulo,valor],i)=>{
+    const x=MARGEM+i*(lc+8),ehCaixa=i===3;
+    caixa(x,y,lc,54,ehCaixa?fundo:CLARO);caixa(x,y,3,54,ehCaixa?letra:ROSA);
+    texto(x+11,y+17,rotulo,{tam:9,tom:ehCaixa?letra:SUAVE});
+    let tam=ehCaixa?14:17;while(tam>10&&largura(limpa(valor),tam,'negrito')>lc-18)tam-=.5;
+    texto(x+11,y+40,valor,{tam,fonte:'negrito',tom:ehCaixa?letra:VINHO});
   });
-  y-=52;
+  y+=54;
 
-  titulo('Como foi pago');
-  const porForma={};vendas.forEach(v=>Object.entries(partesDe(v)).forEach(([f,n])=>porForma[f]=(porForma[f]||0)+n));
-  const formas=Object.entries(porForma).filter(([,n])=>n);
-  formas.forEach(([f,n],i)=>linha(f==='Troca'?'Crédito de troca':f||'Não informado',reais(n),{zebra:i%2}));
-  if(!formas.length)linha('Nenhuma venda neste dia',reais(0));
-  linha('Total',reais(total),{forte:true});
+  const cabe=h=>{if(y+h>FIM){novaPagina();return false}return true};
+  const titulo=(x,t,w)=>{texto(x,t+13,w[0],{tam:13,fonte:'serifa',tom:VINHO});caixa(x,t+19,w[1],1,OURO)};
 
-  titulo('Produtos vendidos');
-  const grupos=new Map();
-  vendas.forEach(v=>{const k=v.produto+'|'+(v.qtd<0),g=grupos.get(k)||{nome:v.nome,cod:achar(v.produto)?.codigo||'',qtd:0,total:0,volta:v.qtd<0};g.qtd+=v.qtd;g.total+=valorDe(v);grupos.set(k,g)});
-  const cabecalho=()=>{caixa(40,y-6,515,20,VINHO);const o={tam:9,negrito:true,tom:'#ffffff'};texto(48,y,'Código',o);texto(100,y,'Produto',o);texto(380,y,'Qtd',{...o,direita:true});texto(462,y,'Cada',{...o,direita:true});texto(547,y,'Total',{...o,direita:true});y-=20};
-  cabe(60);cabecalho();
-  [...grupos.values()].sort((a,b)=>a.volta-b.volta||b.total-a.total).forEach((g,i)=>{
-    if(y-18<60){novaPagina();cabecalho()}
-    if(i%2)caixa(40,y-5,515,18,'#fdf3f7');
-    texto(48,y,g.cod,{tom:SUAVE});texto(100,y,corta((g.volta?'Devolvido: ':'')+g.nome,245));
-    texto(380,y,g.qtd,{direita:true});texto(462,y,reais(Math.round(g.total/g.qtd)),{direita:true});texto(547,y,reais(g.total),{direita:true});y-=18;
-  });
-  if(!grupos.size)linha('Nenhum produto','');
-  const desconto=soma(vendas,v=>v.desconto||0);
-  if(desconto)linha('Descontos já tirados do total',reais(desconto),{forte:true});
-
-  const quem={};vendas.forEach(v=>{const n=v.vendedora||'Loja';quem[n]=(quem[n]||0)+valorDe(v)});
-  if(Object.keys(quem).length){titulo('Quem vendeu');Object.entries(quem).forEach(([n,v],i)=>linha(n,reais(v),{zebra:i%2}))}
-
-  const fiadas=feitas.filter(v=>partesDe(v).Fiado>0);
-  if(fiadas.length||pagos.length){
-    titulo('Fiado');
-    const porCliente={};fiadas.forEach(v=>porCliente[v.cliente||'Sem nome']=(porCliente[v.cliente||'Sem nome']||0)+partesDe(v).Fiado);
-    Object.entries(porCliente).forEach(([n,v])=>linha('Levou fiado: '+n,reais(v)));
-    pagos.forEach(x=>linha(`Pagou o fiado: ${x.cliente} (${x.pag})`,reais(x.valor)));
+  // Como foi pago (esquerda) e Caixa (direita)
+  const meia=(TODA-20)/2,formas=Object.entries(porForma).filter(([,v])=>v).sort((a,b)=>b[1]-a[1]),positivas=soma(formas,([,v])=>Math.max(0,v));
+  const doCaixa=[];
+  if(k.contado!=null||k.abertura||emDinheiro||recebido||gaveta){
+    doCaixa.push(['Troco que já estava',k.abertura||0],['Vendas em dinheiro',emDinheiro]);
+    if(recebido)doCaixa.push(['Fiado recebido em dinheiro',recebido]);
+    if(gaveta)doCaixa.push(['Saiu da gaveta',-gaveta]);
+    doCaixa.push(['Deve ter na gaveta',esperado,true]);
+    if(k.contado!=null)doCaixa.push(['Contado',k.contado],[dif===0?'Diferença (conferido)':dif>0?'Sobrou':'Faltou',Math.abs(dif),true]);
+  }
+  if(formas.length||doCaixa.length){
+    y+=16;const topo=y;let fimE=y,fimD=y,x=MARGEM;
+    if(formas.length){
+      titulo(x,topo,['Como foi pago',meia]);let t=topo+22;
+      formas.forEach(([f,v])=>{
+        const pct=positivas&&v>0?v/positivas:0,nome=f==='Troca'?'Crédito de troca':f||'Não informado';
+        texto(x,t+13,nome,{tam:10});
+        if(pct)texto(x+meia-78,t+13,Math.round(pct*100)+'%',{tam:9,tom:SUAVE,lado:'direita'});
+        texto(x+meia,t+13,reais(v),{tam:10,fonte:'negrito',lado:'direita'});
+        caixa(x,t+18,meia,3,CLARO);if(pct)caixa(x,t+18,meia*pct,3,VINHO);
+        t+=23;
+      });
+      fimE=t;x+=meia+20;
+    }
+    if(doCaixa.length){
+      titulo(x,topo,['Caixa (gaveta)',meia]);let t=topo+22;
+      doCaixa.forEach(([rotulo,valor,forte])=>{
+        if(forte)caixa(x,t+3,meia,15,CLARO);
+        texto(x+(forte?4:0),t+14,rotulo,{tam:10,fonte:forte?'negrito':'normal'});
+        texto(x+meia-(forte?4:0),t+14,reais(valor),{tam:10,fonte:forte?'negrito':'normal',lado:'direita'});
+        if(!forte)caixa(x,t+19,meia,.5,RISCO);
+        t+=18;
+      });
+      fimD=t;
+    }
+    y=Math.max(fimE,fimD);
   }
 
-  titulo('Caixa (dinheiro na gaveta)',190);
-  const k=db.caixas?.[dia]||{},emDinheiro=porForma.Dinheiro||0,recebido=soma(pagos.filter(x=>x.pag==='Dinheiro'),x=>x.valor),gaveta=soma(saidas.filter(d=>d.forma==='Dinheiro'),d=>d.valor);
-  const esperado=(k.abertura||0)+emDinheiro+recebido-gaveta;
-  linha('Troco que já estava',reais(k.abertura||0));linha('Vendas em dinheiro',reais(emDinheiro),{zebra:true});
-  linha('Fiado recebido em dinheiro',reais(recebido));linha('Sangrias e despesas da gaveta',reais(-gaveta),{zebra:true});
-  linha('Deve ter na gaveta',reais(esperado),{forte:true});
-  if(k.contado!=null){const d=k.contado-esperado;linha('Contado',reais(k.contado));linha(d===0?'Caixa conferido, tudo certo':d>0?'Sobrando':'Faltando',reais(Math.abs(d)),{forte:true})}
-  else linha('Caixa ainda não conferido','');
-  if(saidas.length){titulo('Sangrias e despesas');saidas.forEach((d,i)=>linha(corta(`${d.tipo==='sangria'?'Sangria':'Despesa'}: ${d.descricao}`,380),reais(d.valor),{zebra:i%2}))}
+  // Tabela com cabeçalho que se repete em cada página, sem deixar título sozinho
+  const tabela=(nome,colunas,dados)=>{
+    if(!dados.length)return;
+    const medida=d=>{const partes=linhas(d[colunas.quebra],colunas.larg,10);return{partes,h:Math.max(1,partes.length)*12+4}};
+    const cabecalho=seguinte=>{
+      titulo(MARGEM,y,[nome+(seguinte?' (continuação)':''),TODA]);y+=24;
+      if(colunas.curta)return;
+      caixa(MARGEM,y,TODA,17,VINHO);
+      colunas.lista.forEach(([rot,px,lado])=>texto(px,y+12,rot,{tam:9,fonte:'negrito',tom:'#ffffff',lado}));
+      y+=17;
+    };
+    const inteira=24+(colunas.curta?0:17)+soma(dados,d=>medida(d).h);
+    y+=14;cabe(colunas.curta&&inteira<260?inteira:41+medida(dados[0]).h);cabecalho();
+    dados.forEach((d,i)=>{
+      const {partes,h}=medida(d);
+      if(y+h>FIM){novaPagina();cabecalho(true)}
+      if(i%2)caixa(MARGEM,y,TODA,h,'#fcf0f4');
+      colunas.lista.forEach(([,px,lado],col)=>{
+        if(col===colunas.quebra){partes.forEach((l,j)=>texto(px,y+12+j*12,l,{tam:10}));if(d.sub)texto(px+largura(partes.at(-1),10)+8,y+12+(partes.length-1)*12,d.sub,{tam:9,tom:SUAVE})}
+        else texto(px,y+12,d[col],{tam:10,lado,fonte:col===colunas.lista.length-1?'negrito':'normal'});
+      });
+      y+=h;caixa(MARGEM,y,TODA,.5,RISCO);
+    });
+  };
+
+  const grupos=new Map();
+  vendas.forEach(v=>{const chave=v.produto+'|'+(v.qtd<0),g=grupos.get(chave)||{cod:achar(v.produto)?.codigo||'',nome:v.nome,qtd:0,total:0,volta:v.qtd<0};g.qtd+=v.qtd;g.total+=valorDe(v);grupos.set(chave,g)});
+  tabela('Produtos vendidos',{quebra:1,larg:262,lista:[['Código',MARGEM+6,''],['Produto',MARGEM+58,''],['Qtd',394,'direita'],['Cada',474,'direita'],['Total',DIREITA-6,'direita']]},
+    [...grupos.values()].sort((a,b)=>b.total-a.total).map(g=>[g.cod,(g.volta?'Devolvido: ':'')+g.nome,String(g.qtd),reais(Math.round(g.total/g.qtd)),reais(g.total)]));
+  const desconto=soma(vendas,v=>v.desconto||0);
+  if(desconto){cabe(18);y+=14;texto(DIREITA-6,y,`Os valores já têm ${reais(desconto)} de desconto.`,{tam:9,tom:SUAVE,lado:'direita'});y+=2}
+  if(!vendas.length){y+=30;texto(297,y,'Nenhuma venda neste dia.',{tam:11,tom:SUAVE,lado:'centro'})}
+
+  const simples=(nome,valorTitulo,dados)=>tabela(valorTitulo,{curta:true,quebra:0,larg:300,lista:[[nome,MARGEM+6,''],['Valor',DIREITA-6,'direita']]},dados);
+  const quem={};vendas.forEach(v=>{const nm=v.vendedora||'Loja';quem[nm]=(quem[nm]||0)+valorDe(v)});
+  if(Object.keys(quem).length>1)simples('Nome','Quem vendeu',Object.entries(quem).map(([nm,v])=>[nm,reais(v)]));
+
+  const porCliente={};feitas.filter(v=>partesDe(v).Fiado>0).forEach(v=>{const nm=v.cliente||'Sem nome';porCliente[nm]=(porCliente[nm]||0)+partesDe(v).Fiado});
+  simples('Cliente','Fiado',[...Object.entries(porCliente).map(([nm,v])=>Object.assign([nm,reais(v)],{sub:'Levou fiado'})),
+    ...pagos.map(x=>Object.assign([x.cliente,reais(x.valor)],{sub:'Pagou em '+x.pag}))]);
+  simples('Descrição','Sangrias e despesas',saidas.map(d=>Object.assign([d.descricao,reais(d.valor)],{sub:(d.tipo==='sangria'?'Sangria':'Despesa')+(d.forma==='Dinheiro'?' - saiu da gaveta':' - paga por fora')})));
 
   paginas.push(c);
   const gerado=new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
-  return montarPDF(paginas.map((pg,i)=>{c=pg;caixa(40,42,515,1,CLARO);texto(40,28,'Bella Glow · gerado em '+gerado,{tam:8,tom:SUAVE});texto(555,28,`Página ${i+1} de ${paginas.length}`,{tam:8,tom:SUAVE,direita:true});return c}),logo);
+  return montarPDF(paginas.map((pg,i)=>{c=pg;caixa(MARGEM,812,TODA,.8,OURO);texto(MARGEM,826,'Bella Glow - gerado em '+gerado,{tam:9,tom:SUAVE});texto(DIREITA,826,`Página ${i+1} de ${paginas.length}`,{tam:9,tom:SUAVE,lado:'direita'});return c}),logo);
 }
 let urlPDF='';
 async function abrirRelatorioPDF(dia){
@@ -2088,12 +2140,12 @@ function desenharGrade(){
     :vazia(ICONES.produtos,'Nenhum produto ainda',painel.cadastra?'Toque em "Cadastrar produto" para começar.':'Peça para a dona cadastrar os produtos.'));
 }
 // O produto "voa" até a sacola. É só enfeite: a venda não espera por ele.
-function voar(botao){
-  const de=botao.querySelector('.inicial'),para=$('.carrinho h2');
+function voar(botao,para=$('.carrinho h2')){
+  const de=botao.querySelector('.inicial,.foto');
   if(semMovimento()||!de||!de.animate)return;
   const a=de.getBoundingClientRect(),b=para.getBoundingClientRect(),c=de.cloneNode(true);
   c.className+=' voando';Object.assign(c.style,{left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px',margin:0});
-  document.body.append(c);
+  (botao.closest('dialog')||document.body).append(c);
   const y=Math.min(b.top,innerHeight-40)-a.top;
   c.animate([{transform:'none',opacity:.95},{transform:`translate(${b.left-a.left}px,${y}px) scale(.2)`,opacity:.3}],{duration:250,easing:'ease-in'}).finished.finally(()=>c.remove());
 }
