@@ -1116,7 +1116,7 @@ function novaVenda(inicial,troca){
   };
   const contas=()=>{
     const n=[...sacola].reduce((s,[,i])=>s+i.qtd,0),c=credito(),sobra=troca?troca.valor-c:0;
-    $('#v-ok').textContent=!pagando?(n?`Cobrar ${n} · ${reais(bruto()-desconto())}`:'Escolha os produtos'):`Concluir ${reais(aPagar())}`;
+    $('#v-ok').textContent=!pagando?(n?`Vender ${n} · ${reais(bruto()-desconto())}`:'Escolha os produtos'):`Concluir ${reais(aPagar())}`;
     $('#v-ok').disabled=!n;
     $('.total-venda').innerHTML=`${desconto()?`<span>De ${reais(bruto())}, desconto ${reais(desconto())}</span>`:''}
       ${c?`<span>Crédito da troca: −${reais(c)}</span>`:''}<b>A pagar ${reais(aPagar())}</b>${sobra?`<span>Devolver para a cliente: ${reais(sobra)}</span>`:''}`;
@@ -2113,7 +2113,7 @@ function entrarVendedora(){
   $('#achou').onclick=e=>{const b=e.target.closest('[data-por]');if(b){voar(b);porNaSacola(b.dataset.por,1)}};
   $('#sacola').onclick=e=>{const b=e.target.closest('button');if(b)porNaSacola(b.dataset.id,+b.dataset.n)};
   pagamentoPainel=ligarPagamento($('#pagto'),totalSacola);
-  $('#pagto').elements.desconto.oninput=()=>$('#finalizar').textContent=`Cobrar ${reais(totalSacola())}`;
+  $('#pagto').elements.desconto.oninput=()=>$('#finalizar').textContent=`Vender ${reais(totalSacola())}`;
   $('#pagto').onsubmit=e=>{e.preventDefault();finalizar()};
   desenharPainel();bip.focus();atualizarPainel();
 }
@@ -2166,7 +2166,7 @@ function desenharPainel(){
       <button type="button" data-id="${esc(p.id)}" data-n="-1" aria-label="Tirar um">−</button><b>${q}</b>
       <button type="button" data-id="${esc(p.id)}" data-n="1" aria-label="Mais um">+</button></div>`).join('')}</div>`
     :vazia(ICONES.sacola,'Sacola vazia','Toque em um produto ou passe o leitor.');
-  $('#pagto .op-dividir').hidden=!painel.divide;$('#pagto').hidden=!itens.length;$('.so-desconto').hidden=!painel.desconto;$('#finalizar').textContent=`Cobrar ${reais(total-descontoSacola())}`;$('#finalizar').disabled=registrando;pagamentoPainel?.();
+  $('#pagto .op-dividir').hidden=!painel.divide;$('#pagto').hidden=!itens.length;$('.so-desconto').hidden=!painel.desconto;$('#finalizar').textContent=`Vender ${reais(total-descontoSacola())}`;$('#finalizar').disabled=registrando;pagamentoPainel?.();
   const soma=painel.vendas.reduce((s,v)=>s+valorDe(v),0);
   const pecas=painel.vendas.reduce((s,v)=>s+v.qtd,0);
   $('#total-dia').textContent=reais(soma);$('#qtd-dia').textContent=pecas===1?'1 peça vendida':pecas+' peças vendidas';
